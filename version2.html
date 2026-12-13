@@ -1,0 +1,3173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control Financiero — Racotel WiFi Chapare</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 15% 15%, #1e3a8a 0%, #0f172a 45%, #060b19 100%);
+            min-height: 100vh;
+        }
+        .metallic-header {
+            background: linear-gradient(135deg, #0b192c 0%, #173763 45%, #1e4b8f 75%, #0c1f3d 100%);
+            border-bottom: 1px solid rgba(148, 197, 255, 0.25);
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+        }
+        .metallic-card {
+            background: rgba(255, 255, 255, 0.97);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 12px 32px -8px rgba(4, 12, 30, 0.45);
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(147, 197, 253, 0.22);
+        }
+        /* Scrollbar estilizado */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 6px; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 6px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        /* Estilos exclusivos de impresión / PDF */
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #0f172a !important;
+            }
+            #login-screen, #main-app, #tx-modal, #qr-modal, #users-modal, #zones-modal, .no-print {
+                display: none !important;
+            }
+            #report-modal {
+                position: static !important;
+                display: block !important;
+                background: #ffffff !important;
+                padding: 0 !important;
+            }
+            #report-modal-box {
+                box-shadow: none !important;
+                max-width: 100% !important;
+                width: 100% !important;
+                max-height: none !important;
+                overflow: visible !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
+
+    <!-- ========================================================= -->
+    <!-- PANTALLA DE INICIO DE SESIÓN (SEGURA Y LIMPIA)            -->
+    <!-- ========================================================= -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-md rounded-2xl p-8 text-white shadow-2xl">
+            <div class="flex flex-col items-center text-center mb-8">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-700 flex items-center justify-center shadow-lg shadow-blue-900/50 mb-4 border border-sky-300/30">
+                    <i data-lucide="wifi" class="w-9 h-9 text-white"></i>
+                </div>
+                <span class="text-xs font-bold tracking-widest uppercase text-sky-300 bg-sky-950/80 px-3 py-1 rounded-full border border-sky-400/20 mb-2">
+                    Trópico de Cochabamba
+                </span>
+                <h1 class="text-2xl font-extrabold tracking-tight text-white">RACOTEL WIFI CHAPARE</h1>
+                <p class="text-sm text-sky-200/85 mt-1 italic">“Conectando cada rincón del Trópico con velocidad y estabilidad”</p>
+            </div>
+
+            <form id="login-form" class="space-y-5" onsubmit="attemptLogin(event)">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-sky-200 mb-1.5">Usuario Asignado</label>
+                    <div class="relative">
+                        <i data-lucide="user" class="w-4 h-4 text-sky-300 absolute left-3.5 top-3.5"></i>
+                        <input type="text" id="login-user" required autocomplete="username" placeholder="Ingrese su usuario"
+                            class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-900/80 border border-sky-400/30 text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-sky-200 mb-1.5">Contraseña</label>
+                    <div class="relative">
+                        <i data-lucide="lock" class="w-4 h-4 text-sky-300 absolute left-3.5 top-3.5"></i>
+                        <input type="password" id="login-pass" required autocomplete="current-password" placeholder="••••••••"
+                            class="w-full pl-10 pr-10 py-3 rounded-xl bg-slate-900/80 border border-sky-400/30 text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        <button type="button" onclick="togglePassVisibility()" class="absolute right-3 top-3 text-slate-400 hover:text-white">
+                            <i id="eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="login-error" class="hidden p-3 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-200 text-xs flex items-center gap-2">
+                    <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                    <span id="login-error-msg">Credenciales incorrectas.</span>
+                </div>
+
+                <button type="submit"
+                    class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-bold text-sm shadow-lg shadow-blue-950/60 transition flex items-center justify-center gap-2 cursor-pointer">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span>Ingresar al Sistema</span>
+                </button>
+            </form>
+
+            <div class="mt-6 pt-5 border-t border-sky-400/15 text-center text-[11px] text-slate-400">
+                Acceso restringido · Máximo 5 cuentas autorizadas por Administración Central
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- APLICACIÓN PRINCIPAL                                      -->
+    <!-- ========================================================= -->
+    <div id="main-app" class="hidden pb-12">
+
+        <!-- BARRA SUPERIOR METÁLICA -->
+        <header class="metallic-header text-white sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                    <!-- Identidad y Lema WiFi -->
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-400 to-blue-700 flex items-center justify-center shadow-md border border-sky-300/30 shrink-0">
+                            <i data-lucide="wifi" class="w-6 h-6 text-white"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h1 id="app-brand-title" class="text-lg sm:text-xl font-extrabold tracking-tight text-white">RACOTEL WIFI CHAPARE</h1>
+                                <span id="app-brand-region" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/30">
+                                    Cochabamba · BO
+                                </span>
+                            </div>
+                            <p id="app-brand-slogan" class="text-xs text-sky-200/90 italic">“Conectando cada rincón del Trópico con velocidad y estabilidad”</p>
+                        </div>
+                    </div>
+
+                    <!-- Acciones Rápidas y Sesión -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="openReportModal()"
+                            class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow transition cursor-pointer">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                            <span>Informe Mensual</span>
+                        </button>
+
+                        <button id="btn-manage-zones" onclick="openZonesModal()"
+                            class="hidden px-3 py-2 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 border border-indigo-300/30 transition cursor-pointer">
+                            <i data-lucide="map-pin" class="w-4 h-4"></i>
+                            <span>Zonas</span>
+                        </button>
+
+                        <button id="btn-manage-users" onclick="openUsersModal('users')"
+                            class="hidden px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 shadow transition cursor-pointer">
+                            <i data-lucide="shield-check" class="w-4 h-4"></i>
+                            <span>Admin Página y Claves</span>
+                        </button>
+
+                        <div class="h-6 w-px bg-sky-400/25 mx-1 hidden sm:block"></div>
+
+                        <div class="flex items-center gap-2 bg-slate-900/60 px-3 py-1.5 rounded-xl border border-sky-400/20">
+                            <div class="text-right">
+                                <div id="current-user-name" class="text-xs font-bold text-white leading-tight">Usuario</div>
+                                <div id="current-user-role" class="text-[10px] text-sky-300 leading-tight">Rol</div>
+                            </div>
+                            <button onclick="logout()" title="Cerrar Sesión"
+                                class="p-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500 text-rose-200 hover:text-white transition cursor-pointer">
+                                <i data-lucide="log-out" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- CONTENEDOR PRINCIPAL -->
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+
+            <!-- BARRA DE SEGMENTADORES DINÁMICOS (SLICERS) -->
+            <section class="metallic-card rounded-2xl p-4 sm:p-5">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
+                            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                        </span>
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-800">Segmentadores de Control Operativo y Financiero</h2>
+                            <p class="text-xs text-slate-500" id="active-scope-banner">Mostrando información consolidada de todas las zonas asignadas</p>
+                        </div>
+                    </div>
+                    <button onclick="resetFilters()" class="self-start md:self-auto text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        <span>Restablecer filtros</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Mes / Periodo</label>
+                        <select id="filter-month" onchange="refreshAll()"
+                            class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="ALL">Todos los Meses</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Zona / Localidad</label>
+                        <select id="filter-zone" onchange="refreshAll()"
+                            class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="ALL">Todas las Zonas</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Método de Pago</label>
+                        <select id="filter-method" onchange="refreshAll()"
+                            class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="ALL">Todos (QR + Efectivo)</option>
+                            <option value="QR">Transferencia / Pago QR</option>
+                            <option value="Efectivo">Efectivo en Caja / Campo</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Área / Personal</label>
+                        <select id="filter-area" onchange="refreshAll()"
+                            class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="ALL">Todo el Personal</option>
+                            <option value="Personal de Campo">Personal de Campo</option>
+                            <option value="Personal de Almacenes">Personal de Almacenes</option>
+                            <option value="Apoyo Externo (Pueblo)">Apoyo Externo (Pueblo)</option>
+                            <option value="Administración">Administración</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            <!-- NAVEGACIÓN POR 3 PESTAÑAS PRINCIPALES -->
+            <nav class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-900/75 p-2 rounded-2xl border border-sky-400/20">
+                <button id="tab-btn-finanzas" onclick="switchTab('finanzas')"
+                    class="py-3 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow cursor-pointer">
+                    <i data-lucide="wallet" class="w-4 h-4"></i>
+                    <span>1. Ingresos, Egresos y Saldo</span>
+                </button>
+
+                <button id="tab-btn-trabajos" onclick="switchTab('trabajos')"
+                    class="py-3 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition text-sky-200 hover:bg-slate-800/80 cursor-pointer">
+                    <i data-lucide="hard-hat" class="w-4 h-4"></i>
+                    <span>2. Trabajos, Turnos y Apoyo Local</span>
+                </button>
+
+                <button id="tab-btn-sueldo" onclick="switchTab('sueldo')"
+                    class="py-3 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition text-sky-200 hover:bg-slate-800/80 cursor-pointer">
+                    <i data-lucide="calculator" class="w-4 h-4"></i>
+                    <span>3. Sueldo Admin y Activos</span>
+                </button>
+            </nav>
+
+            <!-- ========================================================= -->
+            <!-- PESTAÑA 1: INGRESOS, EGRESOS, SALDO Y GRÁFICOS            -->
+            <!-- ========================================================= -->
+            <div id="tab-finanzas" class="space-y-6">
+
+                <!-- Tarjetas KPI -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="metallic-card rounded-2xl p-5 border-l-4 border-emerald-500">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase text-slate-500">Total Ingresos</span>
+                            <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                                <i data-lucide="trending-up" class="w-4 h-4"></i>
+                            </span>
+                        </div>
+                        <div id="kpi-income" class="text-2xl font-extrabold text-emerald-600 mt-1">Bs. 0,00</div>
+                        <p id="kpi-income-sub" class="text-xs text-slate-500 mt-1">0 cobros registrados</p>
+                    </div>
+
+                    <div class="metallic-card rounded-2xl p-5 border-l-4 border-orange-500">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase text-slate-500">Total Egresos</span>
+                            <span class="w-8 h-8 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center">
+                                <i data-lucide="trending-down" class="w-4 h-4"></i>
+                            </span>
+                        </div>
+                        <div id="kpi-expense" class="text-2xl font-extrabold text-orange-600 mt-1">Bs. 0,00</div>
+                        <p id="kpi-expense-sub" class="text-xs text-slate-500 mt-1">0 gastos registrados</p>
+                    </div>
+
+                    <div class="metallic-card rounded-2xl p-5 border-l-4 border-blue-600">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase text-slate-500">Saldo Neto Caja</span>
+                            <span class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
+                                <i data-lucide="landmark" class="w-4 h-4"></i>
+                            </span>
+                        </div>
+                        <div id="kpi-balance" class="text-2xl font-extrabold text-blue-700 mt-1">Bs. 0,00</div>
+                        <p class="text-xs text-slate-500 mt-1">Ingresos − Egresos del filtro</p>
+                    </div>
+
+                    <div class="metallic-card rounded-2xl p-5 border-l-4 border-indigo-600">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase text-slate-500">Honorarios Admin</span>
+                            <span class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center">
+                                <i data-lucide="badge-dollar-sign" class="w-4 h-4"></i>
+                            </span>
+                        </div>
+                        <div id="kpi-admin-pay" class="text-2xl font-extrabold text-indigo-700 mt-1">Bs. 0,00</div>
+                        <p id="kpi-admin-sub" class="text-xs text-slate-500 mt-1">Basado en usuarios activos</p>
+                    </div>
+                </div>
+
+                <!-- Gráficos Dinámicos -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="metallic-card rounded-2xl p-5 lg:col-span-2">
+                        <h3 class="text-sm font-bold text-slate-800 mb-1">Ingresos vs. Egresos por Zona</h3>
+                        <p class="text-xs text-slate-500 mb-3">Comparativa financiera por localidad del Chapare</p>
+                        <div class="h-60">
+                            <canvas id="zoneChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="metallic-card rounded-2xl p-5">
+                        <h3 class="text-sm font-bold text-slate-800 mb-1">Canales de Recaudación</h3>
+                        <p class="text-xs text-slate-500 mb-3">Proporción QR vs. Efectivo</p>
+                        <div class="h-60">
+                            <canvas id="methodChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Buscador y Botones de Registro Rápido -->
+                <div class="metallic-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+                        <input type="text" id="search-tx" oninput="renderFinanceTables()" placeholder="Buscar por código de cliente, descripción, zona o responsable..."
+                            class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="openTxModal('ingreso')"
+                            class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shadow transition cursor-pointer">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            <span>Registrar Ingreso</span>
+                        </button>
+                        <button onclick="openTxModal('gasto')"
+                            class="px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold flex items-center gap-1.5 shadow transition cursor-pointer">
+                            <i data-lucide="minus-circle" class="w-4 h-4"></i>
+                            <span>Registrar Egreso</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tablas de Ingresos y Egresos -->
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                    <!-- Tabla Ingresos -->
+                    <div class="metallic-card rounded-2xl overflow-hidden">
+                        <div class="bg-emerald-700 text-white px-5 py-3.5 flex items-center justify-between">
+                            <h3 class="font-bold text-sm">TABLA DE INGRESOS (COBROS)</h3>
+                            <span id="badge-income-total" class="text-xs font-extrabold bg-emerald-900/60 px-2.5 py-1 rounded-lg">Bs. 0,00</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-emerald-50 text-emerald-950 text-[11px] font-bold uppercase border-b border-emerald-200">
+                                        <th class="p-3">Fecha / Zona</th>
+                                        <th class="p-3">Descripción</th>
+                                        <th class="p-3">Responsable</th>
+                                        <th class="p-3 text-right">Valor</th>
+                                        <th class="p-3 text-center">Respaldo</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="income-table-body" class="divide-y divide-slate-100 text-xs"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Tabla Egresos -->
+                    <div class="metallic-card rounded-2xl overflow-hidden">
+                        <div class="bg-orange-700 text-white px-5 py-3.5 flex items-center justify-between">
+                            <h3 class="font-bold text-sm">TABLA DE EGRESOS (GASTOS)</h3>
+                            <span id="badge-expense-total" class="text-xs font-extrabold bg-orange-900/60 px-2.5 py-1 rounded-lg">Bs. 0,00</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-orange-50 text-orange-950 text-[11px] font-bold uppercase border-b border-orange-200">
+                                        <th class="p-3">Fecha / Zona</th>
+                                        <th class="p-3">Descripción</th>
+                                        <th class="p-3">Responsable</th>
+                                        <th class="p-3 text-right">Valor</th>
+                                        <th class="p-3 text-center">Respaldo</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="expense-table-body" class="divide-y divide-slate-100 text-xs"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- PESTAÑA 2: TRABAJOS, TURNOS Y APOYO LOCAL (PUEBLO)        -->
+            <!-- ========================================================= -->
+            <div id="tab-trabajos" class="hidden space-y-6">
+
+                <!-- Resumen operativo -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="metallic-card rounded-2xl p-5 border-l-4 border-sky-500">
+                        <div class="text-xs font-bold uppercase text-slate-500">Jornadas Registradas</div>
+                        <div id="kpi-shifts-count" class="text-2xl font-extrabold text-slate-800 mt-1">0 turnos</div>
+                        <p class="text-xs text-slate-500 mt-1">Personal de Campo y Almacenes</p>
+                    </div>
+                    <div class="metallic-card rounded-2xl p-5 border-l-4 border-blue-600">
+                        <div class="text-xs font-bold uppercase text-slate-500">Total Horas Trabajadas</div>
+                        <div id="kpi-shifts-hours" class="text-2xl font-extrabold text-blue-700 mt-1">0.0 hrs</div>
+                        <p class="text-xs text-slate-500 mt-1">Cálculo automático ingreso / salida</p>
+                    </div>
+                    <div class="metallic-card rounded-2xl p-5 border-l-4 border-amber-500">
+                        <div class="text-xs font-bold uppercase text-slate-500">Pagos Apoyo Externo (Pueblo)</div>
+                        <div id="kpi-external-total" class="text-2xl font-extrabold text-amber-600 mt-1">Bs. 0,00</div>
+                        <p class="text-xs text-slate-500 mt-1">Ayuda local cuando no se pudo viajar</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- FORMULARIO ASISTENCIA Y TRABAJOS -->
+                    <div class="metallic-card rounded-2xl p-5">
+                        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                            <div class="flex items-center gap-2">
+                                <span class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
+                                    <i data-lucide="clock" class="w-4 h-4"></i>
+                                </span>
+                                <div>
+                                    <h3 id="shift-form-title" class="text-sm font-bold text-slate-800">Registrar Turno y Trabajo Realizado</h3>
+                                    <p class="text-xs text-slate-500">Control de asistencia para respaldo mensual de equipo</p>
+                                </div>
+                            </div>
+                            <button type="button" id="btn-cancel-edit-shift" onclick="cancelEditShift()" class="hidden text-xs font-bold text-rose-600 cursor-pointer">
+                                Cancelar edición
+                            </button>
+                        </div>
+
+                        <form onsubmit="addShiftRecord(event)" class="space-y-3.5 text-xs">
+                            <input type="hidden" id="shift-edit-id" value="">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block font-bold text-slate-600 mb-1">Fecha</label>
+                                    <input type="date" id="shift-date" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-slate-600 mb-1">Zona de Trabajo</label>
+                                    <select id="shift-zone" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"></select>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block font-bold text-slate-600 mb-1">Área del Personal</label>
+                                    <select id="shift-area" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                                        <option value="Personal de Campo">Personal de Campo</option>
+                                        <option value="Personal de Almacenes">Personal de Almacenes</option>
+                                        <option value="Administración">Administración</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-slate-600 mb-1">Nombre del Trabajador</label>
+                                    <div class="flex gap-1.5">
+                                        <input type="text" id="shift-person" list="staff-names-datalist" required placeholder="Ej. Juan Pérez" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                                        <button type="button" onclick="promptAddStaffName('shift-person')" title="Agregar nombre a la lista"
+                                            class="px-2.5 py-2 rounded-xl bg-blue-100 hover:bg-blue-200 text-blue-800 font-extrabold shrink-0 cursor-pointer">
+                                            +
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block font-bold text-slate-600 mb-1">Hora de Ingreso</label>
+                                    <input type="time" id="shift-in" value="08:00" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-slate-600 mb-1">Hora de Salida</label>
+                                    <input type="time" id="shift-out" value="17:00" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block font-bold text-slate-600 mb-1">Detalle de Trabajos Realizados</label>
+                                <input type="text" id="shift-task" required placeholder="Ej. Instalación fibra nodo 2, mantenimiento antena, inventario..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                            </div>
+
+                            <button type="submit" id="btn-submit-shift" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold shadow transition cursor-pointer">
+                                + Guardar Jornada y Trabajo
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- FORMULARIO APOYO EXTERNO (GENTE DEL PUEBLO) -->
+                    <div class="metallic-card rounded-2xl p-5">
+                        <div class="flex items-center gap-2 mb-4 pb-3 border-b border-slate-100">
+                            <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+                                <i data-lucide="user-check" class="w-4 h-4"></i>
+                            </span>
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-800">Pago a Apoyo Externo (Personal del Pueblo)</h3>
+                                <p class="text-xs text-slate-500">Cuando no se pudo viajar y apoyó alguien local en la zona</p>
+                            </div>
+                        </div>
+
+                        <form onsubmit="addExternalHelp(event)" class="space-y-3.5 text-xs">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block font-bold text-slate-600 mb-1">Fecha</label>
+                                    <input type="date" id="ext-date" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-slate-600 mb-1">Zona / Comunidad</label>
+                                    <select id="ext-zone" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"></select>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block font-bold text-slate-600 mb-1">Nombre de la Persona (Pueblo)</label>
+                                    <input type="text" id="ext-person" required placeholder="Ej. Don Mario Quispe" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-slate-600 mb-1">Monto Pagado (Bs.)</label>
+                                    <input type="number" step="0.01" min="0" id="ext-amount" required placeholder="Ej. 80" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block font-bold text-slate-600 mb-1">Motivo / Tarea Realizada</label>
+                                <input type="text" id="ext-task" required placeholder="Ej. Reinicio de router principal y cobro puntual por corte de camino" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                            </div>
+
+                            <label class="flex items-center gap-2 text-slate-700 font-medium pt-1 cursor-pointer">
+                                <input type="checkbox" id="ext-sync-expense" checked class="rounded text-amber-600">
+                                <span>Descontar automáticamente como <strong>Egreso en Caja</strong></span>
+                            </label>
+
+                            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold shadow transition cursor-pointer">
+                                + Registrar Apoyo Externo
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- TABLAS DE JORNADAS Y APOYO EXTERNO -->
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                    <!-- Tabla Asistencia -->
+                    <div class="metallic-card rounded-2xl overflow-hidden">
+                        <div class="bg-slate-800 text-white px-5 py-3.5 flex items-center justify-between">
+                            <h3 class="font-bold text-sm">REGISTRO DE PERSONAL QUE TRABAJÓ</h3>
+                            <span class="text-xs text-sky-300">Ingreso / Salida</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-100 text-slate-700 text-[11px] font-bold uppercase border-b border-slate-200">
+                                        <th class="p-3">Fecha / Zona</th>
+                                        <th class="p-3">Personal</th>
+                                        <th class="p-3">Horario</th>
+                                        <th class="p-3">Trabajo</th>
+                                        <th class="p-3 text-center">Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="shifts-table-body" class="divide-y divide-slate-100 text-xs"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Tabla Apoyo Externo -->
+                    <div class="metallic-card rounded-2xl overflow-hidden">
+                        <div class="bg-amber-700 text-white px-5 py-3.5 flex items-center justify-between">
+                            <h3 class="font-bold text-sm">DETALLE DE APOYO EXTERNO (PUEBLO)</h3>
+                            <span class="text-xs text-amber-200">Respaldo Local</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-amber-50 text-amber-900 text-[11px] font-bold uppercase border-b border-amber-200">
+                                        <th class="p-3">Fecha / Zona</th>
+                                        <th class="p-3">Persona</th>
+                                        <th class="p-3">Labor</th>
+                                        <th class="p-3 text-right">Pago (Bs.)</th>
+                                        <th class="p-3 text-center">Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="external-table-body" class="divide-y divide-slate-100 text-xs"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- PESTAÑA 3: SUELDO ADMINISTRADOR Y CONCILIACIÓN DE ACTIVOS -->
+            <!-- ========================================================= -->
+            <div id="tab-sueldo" class="hidden space-y-6">
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- CALCULADORA EXACTA DE CUADERNO (CLIENTES ACTIVOS) -->
+                    <div class="metallic-card rounded-2xl p-6 lg:col-span-2">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-200">
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Conciliación Mensual de Usuarios</span>
+                                <h3 class="text-base font-extrabold text-slate-800">Cálculo de Honorarios por Clientes Activos</h3>
+                                <p id="calc-rule-subtitle" class="text-xs text-slate-500">Fórmula oficial: cada <strong>30 usuarios activos = Bs. 500,00</strong></p>
+                            </div>
+                            <div class="text-right bg-indigo-50 px-4 py-2 rounded-xl border border-indigo-200">
+                                <span class="text-[10px] font-bold uppercase text-indigo-600 block">Periodo Evaluado</span>
+                                <span id="calc-period-label" class="text-xs font-extrabold text-indigo-900">Consolidado General</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Columna 1: Depuración QR -->
+                            <div class="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                                <h4 class="text-xs font-extrabold uppercase text-slate-700 flex items-center gap-1.5">
+                                    <i data-lucide="qr-code" class="w-4 h-4 text-blue-600"></i>
+                                    <span>1. Depuración de Pagos QR</span>
+                                </h4>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Total registros QR iniciales</label>
+                                    <input type="number" id="calc-qr-raw" value="148" oninput="recalculateAdminSalary()"
+                                        class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm font-bold text-slate-800">
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-emerald-700 mb-1">(+) Usuarios extra (cuentas múltiples en 1 pago)</label>
+                                    <input type="number" id="calc-qr-plus" value="2" oninput="recalculateAdminSalary()"
+                                        class="w-full px-3 py-2 rounded-lg bg-white border border-emerald-300 text-sm font-bold text-emerald-700">
+                                    <span class="text-[11px] text-slate-500">Ej: Recibo 80 (60012-60013) +1, Recibo 109 (80055-80056) +1</span>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-rose-700 mb-1">(−) Deducción por pagos dobles / repetidos</label>
+                                    <input type="number" id="calc-qr-minus" value="4" oninput="recalculateAdminSalary()"
+                                        class="w-full px-3 py-2 rounded-lg bg-white border border-rose-300 text-sm font-bold text-rose-700">
+                                </div>
+
+                                <div class="pt-2 border-t border-slate-200 flex items-center justify-between">
+                                    <span class="text-xs font-bold text-slate-700">Total QR Netos:</span>
+                                    <span id="calc-qr-net" class="text-base font-extrabold text-blue-700">146 usuarios</span>
+                                </div>
+                            </div>
+
+                            <!-- Columna 2: Sumatoria de Canales -->
+                            <div class="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                                <h4 class="text-xs font-extrabold uppercase text-slate-700 flex items-center gap-1.5">
+                                    <i data-lucide="layers" class="w-4 h-4 text-indigo-600"></i>
+                                    <span>2. Sumatoria Total Activos</span>
+                                </h4>
+
+                                <div class="flex items-center justify-between text-xs py-1">
+                                    <span class="font-semibold text-slate-600">Pagos por QR Netos:</span>
+                                    <span id="calc-summary-qr" class="font-extrabold text-slate-800">146</span>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">(+) Pagos en Efectivo (Ef.)</label>
+                                    <input type="number" id="calc-cash" value="29" oninput="recalculateAdminSalary()"
+                                        class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm font-bold text-slate-800">
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">(+) Central</label>
+                                        <input type="number" id="calc-central" value="3" oninput="recalculateAdminSalary()"
+                                            class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm font-bold text-slate-800">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">(+) Pago Anual</label>
+                                        <input type="number" id="calc-annual" value="1" oninput="recalculateAdminSalary()"
+                                            class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm font-bold text-slate-800">
+                                    </div>
+                                </div>
+
+                                <div class="pt-2 border-t border-slate-200 flex items-center justify-between">
+                                    <span class="text-xs font-bold text-slate-700">TOTAL USUARIOS ACTIVOS:</span>
+                                    <span id="calc-total-active" class="text-lg font-black text-indigo-700">179</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- RESULTADO FINAL DEL SUELDO -->
+                        <div class="mt-6 p-5 rounded-2xl bg-gradient-to-r from-indigo-900 via-blue-900 to-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
+                            <div>
+                                <div class="text-xs uppercase tracking-wider text-sky-300 font-bold">Liquidación Correspondiente al Administrador</div>
+                                <div id="calc-formula-text" class="text-xs text-slate-300 mt-1">(179 usuarios activos ÷ 30) × Bs. 500,00</div>
+                            </div>
+                            <div class="text-left sm:text-right">
+                                <div id="calc-final-bs" class="text-3xl font-black text-emerald-400">Bs. 2.983,33</div>
+                                <div class="mt-2 flex flex-wrap sm:justify-end gap-2">
+                                    <button onclick="saveMonthlyActiveHistory()"
+                                        class="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition cursor-pointer">
+                                        Guardar cierre del mes
+                                    </button>
+                                    <button onclick="registerAdminPayAsExpense()"
+                                        class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition cursor-pointer">
+                                        Registrar pago en Egresos
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BITÁCORA DE AUDITORÍA "OJO" POR CÓDIGOS DE ZONA -->
+                    <div class="metallic-card rounded-2xl p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center gap-2 mb-3 pb-3 border-b border-slate-100">
+                                <span class="w-8 h-8 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center">
+                                    <i data-lucide="eye" class="w-4 h-4"></i>
+                                </span>
+                                <div>
+                                    <h3 class="text-sm font-bold text-slate-800">Bitácora “OJO” (Auditoría)</h3>
+                                    <p class="text-[11px] text-slate-500">Naranjitos - 50000, 60000 · Capihuara - 70000 · Avispas - 80000</p>
+                                </div>
+                            </div>
+
+                            <form onsubmit="addOjoCase(event)" class="space-y-2.5 text-xs mb-4">
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <input type="text" id="ojo-code" oninput="previewCodeZone(this.value)" required placeholder="Código (ej. 70034)"
+                                            class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-bold">
+                                        <span id="ojo-zone-hint" class="text-[10px] font-semibold text-blue-600 block mt-0.5">Zona detectada: —</span>
+                                    </div>
+                                    <div>
+                                        <select id="ojo-status" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-semibold">
+                                            <option value="Pendiente Revisión">Pendiente Revisión</option>
+                                            <option value="Saldo a Favor">Saldo a Favor</option>
+                                            <option value="Regularizado">Regularizado</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="flex gap-2">
+                                    <input type="text" id="ojo-note" required placeholder="Observación (ej. Debería ser 200 Bs)"
+                                        class="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold cursor-pointer">
+                                        +
+                                    </button>
+                                </div>
+                            </form>
+
+                            <div id="ojo-list" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-500">
+                            Estas observaciones se incluyen automáticamente en el <strong>Informe Mensual</strong> para revisión de gerencia.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HISTORIAL DE USUARIOS ACTIVOS POR MES -->
+                <div class="metallic-card rounded-2xl overflow-hidden">
+                    <div class="bg-indigo-900 text-white px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="history" class="w-4 h-4 text-sky-300"></i>
+                            <h3 class="font-bold text-sm">HISTORIAL DE USUARIOS ACTIVOS Y HONORARIOS POR MES</h3>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs">
+                            <label for="history-month-input" class="text-sky-200 font-semibold">Mes a archivar:</label>
+                            <input type="month" id="history-month-input" class="px-2.5 py-1 rounded-lg bg-slate-900/80 border border-sky-400/30 text-white text-xs font-bold">
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-indigo-50 text-indigo-950 text-[11px] font-bold uppercase border-b border-indigo-200">
+                                    <th class="p-3">Mes / Periodo</th>
+                                    <th class="p-3">Zona</th>
+                                    <th class="p-3 text-center">QR Netos</th>
+                                    <th class="p-3 text-center">Efectivo / Central / Anual</th>
+                                    <th class="p-3 text-center">Total Activos</th>
+                                    <th class="p-3 text-right">Honorarios (Bs.)</th>
+                                    <th class="p-3 text-center">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="active-history-body" class="divide-y divide-slate-100 text-xs"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3: ADMINISTRACIÓN DE PÁGINA, CLAVES Y PARÁMETROS    -->
+    <!-- ========================================================= -->
+    <div id="users-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto shadow-2xl">
+            <div class="px-6 py-4 bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white flex items-center justify-between sticky top-0 z-10">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-amber-400/20 border border-amber-300/40 text-amber-300 flex items-center justify-center">
+                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                    </span>
+                    <div>
+                        <h3 class="font-extrabold text-sm uppercase tracking-wide">Panel de Administrador de la Página</h3>
+                        <p id="user-quota-label" class="text-xs text-sky-200">Designación de claves (máx. 5) y configuración del sistema</p>
+                    </div>
+                </div>
+                <button onclick="closeUsersModal()" class="text-white/80 hover:text-white cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Sub-pestañas del Panel Super Admin -->
+            <div class="px-6 pt-4 bg-slate-100 border-b border-slate-200 flex gap-2">
+                <button type="button" id="admin-subtab-users" onclick="switchAdminSubtab('users')"
+                    class="px-4 py-2.5 rounded-t-xl text-xs font-extrabold bg-white text-blue-800 border-t border-x border-slate-200 cursor-pointer">
+                    1. Claves de Acceso y Equipo (Máx. 5)
+                </button>
+                <button type="button" id="admin-subtab-system" onclick="switchAdminSubtab('system')"
+                    class="px-4 py-2.5 rounded-t-xl text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer">
+                    2. Personalizar y Mejorar Página
+                </button>
+            </div>
+
+            <!-- PANEL 1: CLAVES Y ACCESOS -->
+            <div id="admin-panel-users" class="p-6 space-y-6 text-xs">
+                <form onsubmit="saveUserAccount(event)" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                    <input type="hidden" id="edit-user-id" value="">
+                    <div class="flex items-center justify-between">
+                        <h4 id="user-form-title" class="font-extrabold text-slate-800 uppercase">Designar / Modificar Clave de Acceso</h4>
+                        <button type="button" id="btn-cancel-edit-user" onclick="cancelEditUser()" class="hidden text-rose-600 font-bold cursor-pointer">
+                            Cancelar edición
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block font-bold text-slate-600 mb-1">Nombre Completo</label>
+                            <input type="text" id="u-name" required placeholder="Ej. Adm. Capihuara" class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-600 mb-1">Usuario de Ingreso</label>
+                            <input type="text" id="u-username" required placeholder="usuario" class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-600 mb-1">Clave / Contraseña Asignada</label>
+                            <input type="text" id="u-password" required placeholder="clave123" class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 font-mono">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-bold text-slate-600 mb-1">Nivel de Acceso / Rol</label>
+                            <select id="u-role" class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 font-semibold">
+                                <option value="Administrador de Zona">Administrador de Zona (Solo Ver y Registrar)</option>
+                                <option value="Super Administrador 2">Super Administrador 2 (Designado para Modificar)</option>
+                                <option value="Administración Central">Administración Central (Super Admin Principal)</option>
+                                <option value="Revisión / Gerencia">Revisión / Gerencia (Solo Ver)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-600 mb-1">Zonas Autorizadas</label>
+                            <div id="user-zones-checkboxes" class="flex flex-wrap gap-3 p-2 bg-white rounded-lg border border-slate-300"></div>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="btn-save-user" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold shadow cursor-pointer">
+                        Guardar Usuario y Contraseña
+                    </button>
+                </form>
+
+                <div>
+                    <h4 class="font-extrabold text-slate-700 uppercase mb-2">Cuentas Designadas (Visibles solo para Administrador de Página)</h4>
+                    <div id="users-list-container" class="space-y-2"></div>
+                </div>
+            </div>
+
+            <!-- PANEL 2: PERSONALIZAR Y MEJORAR LA APLICACIÓN -->
+            <div id="admin-panel-system" class="hidden p-6 space-y-6 text-xs">
+                <form onsubmit="saveSystemSettings(event)" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-4">
+                    <h4 class="font-extrabold text-slate-800 uppercase">Identidad y Parámetros de Cálculo</h4>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-bold text-slate-600 mb-1">Título Principal de la Plataforma</label>
+                            <input type="text" id="cfg-title" required class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 font-bold">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-600 mb-1">Etiqueta de Región / Sede</label>
+                            <input type="text" id="cfg-region" required class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-slate-600 mb-1">Frase / Slogan WiFi del Encabezado</label>
+                        <input type="text" id="cfg-slogan" required class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-indigo-50/70 border border-indigo-200">
+                        <div>
+                            <label class="block font-bold text-indigo-900 mb-1">Bloque Base de Usuarios Activos</label>
+                            <input type="number" min="1" id="cfg-base-users" required class="w-full px-3 py-2 rounded-lg bg-white border border-indigo-300 font-bold">
+                            <span class="text-[11px] text-indigo-700">Por defecto: 30 usuarios</span>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-indigo-900 mb-1">Monto por Bloque (Bs.)</label>
+                            <input type="number" step="0.01" min="1" id="cfg-base-amount" required class="w-full px-3 py-2 rounded-lg bg-white border border-indigo-300 font-bold">
+                            <span class="text-[11px] text-indigo-700">Por defecto: Bs. 500,00</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold shadow cursor-pointer">
+                        Aplicar Mejoras y Guardar Configuración
+                    </button>
+                </form>
+
+                <!-- Directorio de Personal Responsable -->
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                    <h4 class="font-extrabold text-slate-800 uppercase">Directorio de Nombres de Personal Responsable</h4>
+                    <p class="text-slate-600">Agrega aquí los nombres frecuentes del personal de campo, almacenes o administración para seleccionarlos rápido al registrar ingresos, egresos o turnos.</p>
+                    <div class="flex gap-2">
+                        <input type="text" id="new-staff-name-input" placeholder="Ej. Roberto Flores" class="flex-1 px-3 py-2 rounded-lg bg-white border border-slate-300">
+                        <button type="button" onclick="addStaffNameFromSettings()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold cursor-pointer">
+                            + Agregar Nombre
+                        </button>
+                    </div>
+                    <div id="staff-directory-tags" class="flex flex-wrap gap-1.5 pt-1"></div>
+                </div>
+
+                <!-- Respaldo Total / Restauración de Base de Datos -->
+                <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200 space-y-3">
+                    <h4 class="font-extrabold text-amber-900 uppercase">Respaldo Total y Mantenimiento de Datos</h4>
+                    <p class="text-slate-600">Descarga una copia de seguridad completa (`.json`) con todas las cuentas, zonas, ingresos, gastos, turnos y cierres mensuales para trasladarla a otra computadora o restaurarla cuando quieras.</p>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button type="button" onclick="exportFullBackupJSON()"
+                            class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center gap-1.5 cursor-pointer">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span>Descargar Copia de Seguridad (.JSON)</span>
+                        </button>
+
+                        <label class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold flex items-center gap-1.5 cursor-pointer">
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                            <span>Restaurar Copia (.JSON)</span>
+                            <input type="file" accept=".json" onchange="importFullBackupJSON(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 4: GESTOR GENERAL DE ZONAS Y CÓDIGOS DE CLIENTE     -->
+    <!-- ========================================================= -->
+    <div id="zones-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div class="px-6 py-4 bg-indigo-900 text-white flex items-center justify-between sticky top-0 z-10">
+                <div>
+                    <h3 class="font-extrabold text-sm uppercase">Configuración General de Zonas y Códigos</h3>
+                    <p class="text-xs text-indigo-200">Agrega nuevas localidades y sus rangos de códigos de cliente</p>
+                </div>
+                <button onclick="closeZonesModal()" class="text-white/80 hover:text-white cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5 text-xs">
+                <form onsubmit="addNewZone(event)" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                    <h4 class="font-extrabold text-slate-800 uppercase">Agregar Nueva Zona</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-bold text-slate-600 mb-1">Nombre de la Zona / Pueblo</label>
+                            <input type="text" id="new-zone-name" required placeholder="Ej. Villa Tunari" class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-600 mb-1">Prefijos / Códigos de Cliente</label>
+                            <input type="text" id="new-zone-codes" required placeholder="Ej. 90000 (separar con coma)" class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300">
+                        </div>
+                    </div>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold cursor-pointer">
+                        + Agregar Zona al Sistema
+                    </button>
+                </form>
+
+                <div>
+                    <h4 class="font-extrabold text-slate-700 uppercase mb-2">Zonas Activas en el Sistema</h4>
+                    <div id="zones-list-container" class="space-y-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 5: INFORME MENSUAL DESCARGABLE (PDF / EXCEL CSV)    -->
+    <!-- ========================================================= -->
+    <div id="report-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div id="report-modal-box" class="bg-white rounded-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto shadow-2xl">
+            <div class="px-6 py-4 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2 sticky top-0 z-10 no-print">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="file-check-2" class="w-5 h-5 text-emerald-400"></i>
+                    <h3 class="font-extrabold text-sm">Vista Previa — Informe Ejecutivo Mensual</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="exportCompleteCSV()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1 cursor-pointer">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>Descargar Excel (.CSV)</span>
+                    </button>
+                    <button onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1 cursor-pointer">
+                        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                        <span>Imprimir / Guardar PDF</span>
+                    </button>
+                    <button onclick="closeReportModal()" class="p-1.5 text-slate-400 hover:text-white cursor-pointer">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="report-printable-body" class="p-6 sm:p-8 space-y-6 text-slate-800"></div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: REGISTRAR INGRESO / EGRESO (HASTA 6 IMÁGENES)    -->
+    <!-- ========================================================= -->
+    <div id="tx-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-2xl">
+            <div id="tx-modal-header" class="px-6 py-4 bg-emerald-600 text-white flex items-center justify-between">
+                <h3 id="tx-modal-title" class="font-extrabold text-sm">Registrar Movimiento</h3>
+                <button type="button" onclick="closeTxModal()" class="text-white/80 hover:text-white cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form onsubmit="saveTransaction(event)" class="p-6 space-y-4 text-xs">
+                <input type="hidden" id="tx-type" value="ingreso">
+                <input type="hidden" id="tx-edit-id" value="">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-600 mb-1">Fecha</label>
+                        <input type="date" id="tx-date" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-600 mb-1">Zona / Localidad</label>
+                        <select id="tx-zone" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"></select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-600 mb-1">Descripción / Detalle</label>
+                    <input type="text" id="tx-desc" required placeholder="Ej. Cobro mensualidad Cód. 60025 o compra material"
+                        class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-600 mb-1">Monto (Bs.)</label>
+                        <input type="number" step="0.01" min="0.01" id="tx-amount" required placeholder="0.00"
+                            class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-bold">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-600 mb-1">Método de Pago</label>
+                        <select id="tx-method" onchange="toggleQrUploadSection()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-semibold">
+                            <option value="QR">Transferencia / Pago QR</option>
+                            <option value="Efectivo">Efectivo</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-600 mb-1">Área del Personal Responsable</label>
+                        <select id="tx-resp-area" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                            <option value="Personal de Campo">Personal de Campo</option>
+                            <option value="Personal de Almacenes">Personal de Almacenes</option>
+                            <option value="Administración">Administración</option>
+                            <option value="Apoyo Externo (Pueblo)">Apoyo Externo (Pueblo)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-600 mb-1">Nombre del Responsable</label>
+                        <div class="flex gap-1.5">
+                            <input type="text" id="tx-resp-name" list="staff-names-datalist" required placeholder="Seleccione o escriba nombre"
+                                class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                            <button type="button" onclick="promptAddStaffName('tx-resp-name')" title="Agregar nombre a la lista permanente"
+                                class="px-2.5 py-2 rounded-xl bg-blue-100 hover:bg-blue-200 text-blue-800 font-extrabold shrink-0 cursor-pointer">
+                                +
+                            </button>
+                        </div>
+                        <datalist id="staff-names-datalist"></datalist>
+                    </div>
+                </div>
+
+                <!-- Respaldo QR o Comprobantes (hasta 6 imágenes + Bloc de Notas) -->
+                <div id="qr-upload-box" class="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-sky-900">Respaldo Digital, Bloc de Notas e Imágenes (Máx. 6)</span>
+                        <span id="qr-files-count" class="text-[11px] font-extrabold text-sky-700 bg-sky-200/70 px-2 py-0.5 rounded-full">0 / 6</span>
+                    </div>
+                    <input type="text" id="tx-qr-ref" placeholder="N° de referencia o código de transacción (opcional)"
+                        class="w-full px-3 py-2 rounded-lg bg-white border border-sky-200">
+                    <div>
+                        <label class="block text-[11px] font-bold text-sky-900 mb-1">Bloc de Notas / Detalle Adicional de Respaldo</label>
+                        <textarea id="tx-backup-note" rows="2" placeholder="Escriba aquí observaciones detalladas, códigos de clientes cubiertos, aclaraciones de pago..."
+                            class="w-full px-3 py-2 rounded-lg bg-white border border-sky-200 text-xs focus:outline-none focus:ring-2 focus:ring-sky-400"></textarea>
+                    </div>
+                    <label class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border-2 border-dashed border-sky-400 bg-white hover:bg-sky-50 text-sky-700 font-bold cursor-pointer transition">
+                        <i data-lucide="image-plus" class="w-4 h-4"></i>
+                        <span>Seleccionar imágenes de respaldo (hasta 6)</span>
+                        <input type="file" id="tx-qr-file" accept="image/*" multiple onchange="handleQrFileSelect(event)" class="hidden">
+                    </label>
+                    <div id="tx-qr-preview-grid" class="hidden grid grid-cols-3 gap-2 pt-1"></div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeTxModal()" class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold cursor-pointer">
+                        Cancelar
+                    </button>
+                    <button type="submit" id="tx-submit-btn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow cursor-pointer">
+                        Guardar Registro
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: VISOR DE GALERÍA DE COMPROBANTES QR / RESPALDOS  -->
+    <!-- ========================================================= -->
+    <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between sticky top-0 z-10">
+                <h3 class="font-extrabold text-sm">Comprobantes y Respaldos Adjuntos</h3>
+                <button type="button" onclick="closeQrModal()" class="text-white/80 hover:text-white cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="qr-modal-content" class="p-6 space-y-4 text-center"></div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- LÓGICA DE APLICACIÓN Y PERSISTENCIA                       -->
+    <!-- ========================================================= -->
+    <script>
+        const STORAGE_KEYS = {
+            USERS: 'racotel_final_users_v2',
+            ZONES: 'racotel_final_zones_v2',
+            TXS: 'racotel_final_txs_v2',
+            SHIFTS: 'racotel_final_shifts_v2',
+            EXTERNAL: 'racotel_final_external_v2',
+            OJO: 'racotel_final_ojo_v2',
+            CALC: 'racotel_final_calc_v2',
+            ACTIVE_HISTORY: 'racotel_final_active_history_v2',
+            STAFF_NAMES: 'racotel_final_staff_names_v2',
+            SETTINGS: 'racotel_final_settings_v2',
+            SESSION: 'racotel_final_session_v2'
+        };
+
+        const DEFAULT_SETTINGS = {
+            brandTitle: 'RACOTEL WIFI CHAPARE',
+            brandRegion: 'Cochabamba · BO',
+            brandSlogan: '“Conectando cada rincón del Trópico con velocidad y estabilidad”',
+            baseUsers: 30,
+            baseAmount: 500
+        };
+
+        const MAX_USERS = 5;
+
+        // Zonas iniciales configuradas en formato: Nombre - 50000 , 60000
+        const DEFAULT_ZONES = [
+            { id: 'z1', name: 'Naranjitos', codes: '50000 , 60000' },
+            { id: 'z2', name: 'Capihuara', codes: '70000' },
+            { id: 'z3', name: 'Avispas', codes: '80000' }
+        ];
+
+        // 3 cuentas iniciales (hasta un máximo de 5)
+        const DEFAULT_USERS = [
+            {
+                id: 'u1',
+                name: 'Administración Central',
+                username: 'central',
+                password: 'central123',
+                role: 'Administración Central',
+                zones: ['Naranjitos', 'Capihuara', 'Avispas']
+            },
+            {
+                id: 'u2',
+                name: 'Administrador Operativo Zonas',
+                username: 'admin',
+                password: 'admin123',
+                role: 'Administrador de Zona',
+                zones: ['Naranjitos', 'Capihuara', 'Avispas']
+            },
+            {
+                id: 'u3',
+                name: 'Gerencia / Revisión',
+                username: 'gerencia',
+                password: 'racotel2026',
+                role: 'Revisión / Gerencia',
+                zones: ['Naranjitos', 'Capihuara', 'Avispas']
+            }
+        ];
+
+        const DEFAULT_TXS = [
+            {
+                id: 't1',
+                type: 'ingreso',
+                date: '2026-03-02',
+                zone: 'Naranjitos',
+                desc: 'Cobro mensualidades WiFi grupo 60012-60013 (2 usuarios)',
+                amount: 300.00,
+                method: 'QR',
+                respArea: 'Administración',
+                respName: 'Admin Zona',
+                qrRef: 'QR-80012',
+                qrImage: ''
+            },
+            {
+                id: 't2',
+                type: 'ingreso',
+                date: '2026-03-04',
+                zone: 'Capihuara',
+                desc: 'Pago mensualidad WiFi Cód. 70059',
+                amount: 150.00,
+                method: 'QR',
+                respArea: 'Personal de Campo',
+                respName: 'Juan Pérez',
+                qrRef: 'QR-82083',
+                qrImage: ''
+            },
+            {
+                id: 't3',
+                type: 'ingreso',
+                date: '2026-03-06',
+                zone: 'Avispas',
+                desc: 'Cobro en efectivo clientes sector Presidente II (Cód. 80002)',
+                amount: 450.00,
+                method: 'Efectivo',
+                respArea: 'Personal de Campo',
+                respName: 'Carlos Mendoza',
+                qrRef: '',
+                qrImage: ''
+            },
+            {
+                id: 't4',
+                type: 'ingreso',
+                date: '2026-03-08',
+                zone: 'Naranjitos',
+                desc: 'Pago adelantado mensualidad Cód. 60025',
+                amount: 250.00,
+                method: 'QR',
+                respArea: 'Administración',
+                respName: 'Admin Zona',
+                qrRef: 'QR-14146',
+                qrImage: ''
+            },
+            {
+                id: 't5',
+                type: 'gasto',
+                date: '2026-03-03',
+                zone: 'Capihuara',
+                desc: 'Compra de conectores RJ45, tensores y cable drop',
+                amount: 185.00,
+                method: 'Efectivo',
+                respArea: 'Personal de Almacenes',
+                respName: 'Luis Mamani',
+                qrRef: '',
+                qrImage: ''
+            },
+            {
+                id: 't6',
+                type: 'gasto',
+                date: '2026-03-07',
+                zone: 'Avispas',
+                desc: 'Combustible moto cuadrilla mantenimiento enlace',
+                amount: 90.00,
+                method: 'QR',
+                respArea: 'Personal de Campo',
+                respName: 'Juan Pérez',
+                qrRef: 'QR-COMB-09',
+                qrImage: ''
+            }
+        ];
+
+        const DEFAULT_SHIFTS = [
+            {
+                id: 's1',
+                date: '2026-03-04',
+                zone: 'Capihuara',
+                area: 'Personal de Campo',
+                person: 'Juan Pérez',
+                timeIn: '08:00',
+                timeOut: '17:30',
+                hours: 9.5,
+                task: 'Instalación 3 acometidas fibra y revisión potencia caja NAP'
+            },
+            {
+                id: 's2',
+                date: '2026-03-05',
+                zone: 'Naranjitos',
+                area: 'Personal de Almacenes',
+                person: 'Luis Mamani',
+                timeIn: '08:30',
+                timeOut: '16:30',
+                hours: 8.0,
+                task: 'Despacho de routers ONU y control de inventario de bobinas'
+            }
+        ];
+
+        const DEFAULT_EXTERNAL = [
+            {
+                id: 'e1',
+                date: '2026-03-09',
+                zone: 'Avispas',
+                person: 'Don Mario Quispe (Comunario)',
+                amount: 70.00,
+                task: 'Reinicio de equipo repetidor y verificación eléctrica por lluvia (no se pudo viajar)'
+            }
+        ];
+
+        const DEFAULT_OJO = [
+            { id: 'o1', code: '70034', status: 'Pendiente Revisión', note: 'Revisar: debería ser 200 Bs' },
+            { id: 'o2', code: '60025', status: 'Regularizado', note: 'Pagó 250 Bs por mes' },
+            { id: 'o3', code: '60022', status: 'Saldo a Favor', note: 'Guarny pagó 200 Bs por demás' }
+        ];
+
+        const DEFAULT_ACTIVE_HISTORY = [
+            {
+                id: 'ah_1',
+                month: '2026-01',
+                zone: 'Consolidado',
+                qrNet: 138,
+                cash: 25,
+                central: 2,
+                annual: 1,
+                totalActive: 166,
+                salary: 2766.67
+            },
+            {
+                id: 'ah_2',
+                month: '2026-02',
+                zone: 'Consolidado',
+                qrNet: 142,
+                cash: 27,
+                central: 3,
+                annual: 1,
+                totalActive: 173,
+                salary: 2883.33
+            },
+            {
+                id: 'ah_3',
+                month: '2026-03',
+                zone: 'Consolidado',
+                qrNet: 146,
+                cash: 29,
+                central: 3,
+                annual: 1,
+                totalActive: 179,
+                salary: 2983.33
+            }
+        ];
+
+        let state = {
+            users: [],
+            zones: [],
+            txs: [],
+            shifts: [],
+            external: [],
+            ojo: [],
+            activeHistory: [],
+            staffNames: [],
+            settings: { ...DEFAULT_SETTINGS },
+            calc: { qrRaw: 148, qrPlus: 2, qrMinus: 4, cash: 29, central: 3, annual: 1 },
+            currentUser: null,
+            pendingQrImages: []
+        };
+
+        let zoneChartInstance = null;
+        let methodChartInstance = null;
+
+        // =========================================================
+        // INICIALIZACIÓN Y ALMACENAMIENTO
+        // =========================================================
+        function loadState() {
+            state.users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS)) || DEFAULT_USERS;
+            state.zones = JSON.parse(localStorage.getItem(STORAGE_KEYS.ZONES)) || DEFAULT_ZONES;
+            state.txs = JSON.parse(localStorage.getItem(STORAGE_KEYS.TXS)) || DEFAULT_TXS;
+            state.shifts = JSON.parse(localStorage.getItem(STORAGE_KEYS.SHIFTS)) || DEFAULT_SHIFTS;
+            state.external = JSON.parse(localStorage.getItem(STORAGE_KEYS.EXTERNAL)) || DEFAULT_EXTERNAL;
+            state.ojo = JSON.parse(localStorage.getItem(STORAGE_KEYS.OJO)) || DEFAULT_OJO;
+            state.activeHistory = JSON.parse(localStorage.getItem(STORAGE_KEYS.ACTIVE_HISTORY)) || DEFAULT_ACTIVE_HISTORY;
+            state.staffNames = JSON.parse(localStorage.getItem(STORAGE_KEYS.STAFF_NAMES)) || ['Juan Pérez', 'Luis Mamani', 'Carlos Mendoza', 'Admin Zona'];
+            state.settings = { ...DEFAULT_SETTINGS, ...(JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS)) || {}) };
+            state.calc = JSON.parse(localStorage.getItem(STORAGE_KEYS.CALC)) || state.calc;
+            applySystemSettingsToUI();
+            refreshStaffDatalist();
+            saveAllState();
+        }
+
+        function saveAllState() {
+            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(state.users));
+            localStorage.setItem(STORAGE_KEYS.ZONES, JSON.stringify(state.zones));
+            localStorage.setItem(STORAGE_KEYS.TXS, JSON.stringify(state.txs));
+            localStorage.setItem(STORAGE_KEYS.SHIFTS, JSON.stringify(state.shifts));
+            localStorage.setItem(STORAGE_KEYS.EXTERNAL, JSON.stringify(state.external));
+            localStorage.setItem(STORAGE_KEYS.OJO, JSON.stringify(state.ojo));
+            localStorage.setItem(STORAGE_KEYS.ACTIVE_HISTORY, JSON.stringify(state.activeHistory));
+            localStorage.setItem(STORAGE_KEYS.STAFF_NAMES, JSON.stringify(state.staffNames));
+            localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+            localStorage.setItem(STORAGE_KEYS.CALC, JSON.stringify(state.calc));
+        }
+
+        function isSuperAdmin() {
+            return state.currentUser && (
+                state.currentUser.role === 'Administración Central' ||
+                state.currentUser.role === 'Super Administrador 2'
+            );
+        }
+
+        function refreshStaffDatalist() {
+            const dl = document.getElementById('staff-names-datalist');
+            if (dl) {
+                dl.innerHTML = state.staffNames.map(n => `<option value="${escapeHtml(n)}">`).join('');
+            }
+            const tagsBox = document.getElementById('staff-directory-tags');
+            if (tagsBox) {
+                tagsBox.innerHTML = state.staffNames.map(n => `
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 font-semibold text-[11px]">
+                        <span>${escapeHtml(n)}</span>
+                        <button type="button" onclick="removeStaffName('${escapeHtml(n)}')" class="text-blue-600 hover:text-rose-600 font-bold cursor-pointer">×</button>
+                    </span>
+                `).join('');
+            }
+        }
+
+        function registerStaffNameIfNew(name) {
+            const clean = String(name || '').trim();
+            if (!clean) return;
+            if (!state.staffNames.some(n => n.toLowerCase() === clean.toLowerCase())) {
+                state.staffNames.push(clean);
+                refreshStaffDatalist();
+            }
+        }
+
+        function promptAddStaffName(targetInputId) {
+            const input = document.getElementById(targetInputId);
+            const val = input ? input.value.trim() : '';
+            if (!val) {
+                showToast('Escribe primero el nombre en el campo para guardarlo en la lista.', 'rose');
+                if (input) input.focus();
+                return;
+            }
+            registerStaffNameIfNew(val);
+            saveAllState();
+            showToast(`"${val}" agregado a la lista de responsables.`);
+        }
+
+        function addStaffNameFromSettings() {
+            const input = document.getElementById('new-staff-name-input');
+            const val = input.value.trim();
+            if (!val) return;
+            registerStaffNameIfNew(val);
+            input.value = '';
+            saveAllState();
+            showToast(`"${val}" guardado en el directorio.`);
+        }
+
+        function removeStaffName(name) {
+            state.staffNames = state.staffNames.filter(n => n !== name);
+            saveAllState();
+            refreshStaffDatalist();
+        }
+
+        function applySystemSettingsToUI() {
+            const s = state.settings;
+            const titleEl = document.getElementById('app-brand-title');
+            const regionEl = document.getElementById('app-brand-region');
+            const sloganEl = document.getElementById('app-brand-slogan');
+            const ruleSubEl = document.getElementById('calc-rule-subtitle');
+
+            if (titleEl) titleEl.textContent = s.brandTitle;
+            if (regionEl) regionEl.textContent = s.brandRegion;
+            if (sloganEl) sloganEl.textContent = s.brandSlogan;
+            if (ruleSubEl) {
+                ruleSubEl.innerHTML = `Fórmula oficial: cada <strong>${s.baseUsers} usuarios activos = ${formatBs(s.baseAmount)}</strong>`;
+            }
+        }
+
+        function saveAllState() {
+            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(state.users));
+            localStorage.setItem(STORAGE_KEYS.ZONES, JSON.stringify(state.zones));
+            localStorage.setItem(STORAGE_KEYS.TXS, JSON.stringify(state.txs));
+            localStorage.setItem(STORAGE_KEYS.SHIFTS, JSON.stringify(state.shifts));
+            localStorage.setItem(STORAGE_KEYS.EXTERNAL, JSON.stringify(state.external));
+            localStorage.setItem(STORAGE_KEYS.OJO, JSON.stringify(state.ojo));
+            localStorage.setItem(STORAGE_KEYS.ACTIVE_HISTORY, JSON.stringify(state.activeHistory));
+            localStorage.setItem(STORAGE_KEYS.CALC, JSON.stringify(state.calc));
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            const today = new Date().toISOString().split('T')[0];
+            ['tx-date', 'shift-date', 'ext-date'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = today;
+            });
+            const histMonth = document.getElementById('history-month-input');
+            if (histMonth) histMonth.value = today.slice(0, 7);
+
+            const savedSession = JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSION));
+            if (savedSession) {
+                const found = state.users.find(u => u.id === savedSession.id);
+                if (found) {
+                    enterApp(found);
+                    return;
+                }
+            }
+            lucide.createIcons();
+        });
+
+        // =========================================================
+        // AUTENTICACIÓN Y PERMISOS POR ZONA
+        // =========================================================
+        function togglePassVisibility() {
+            const input = document.getElementById('login-pass');
+            const icon = document.getElementById('eye-icon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                input.type = 'password';
+                icon.setAttribute('data-lucide', 'eye');
+            }
+            lucide.createIcons();
+        }
+
+        function attemptLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('login-user').value.trim();
+            const p = document.getElementById('login-pass').value.trim();
+            const errBox = document.getElementById('login-error');
+
+            const user = state.users.find(item => item.username.toLowerCase() === u.toLowerCase() && item.password === p);
+            if (!user) {
+                errBox.classList.remove('hidden');
+                return;
+            }
+            errBox.classList.add('hidden');
+            localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ id: user.id }));
+            enterApp(user);
+        }
+
+        function enterApp(user) {
+            state.currentUser = user;
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+
+            document.getElementById('current-user-name').textContent = user.name;
+            document.getElementById('current-user-role').textContent = user.role;
+
+            // Solo Administración Central gestiona claves de equipo (5) y configuración global de Zonas
+            const isCentral = user.role === 'Administración Central';
+            document.getElementById('btn-manage-users').classList.toggle('hidden', !isCentral);
+            document.getElementById('btn-manage-zones').classList.toggle('hidden', !isCentral);
+
+            // Restaurar valores de calculadora
+            document.getElementById('calc-qr-raw').value = state.calc.qrRaw;
+            document.getElementById('calc-qr-plus').value = state.calc.qrPlus;
+            document.getElementById('calc-qr-minus').value = state.calc.qrMinus;
+            document.getElementById('calc-cash').value = state.calc.cash;
+            document.getElementById('calc-central').value = state.calc.central;
+            document.getElementById('calc-annual').value = state.calc.annual;
+
+            populateDynamicSelects();
+            refreshAll();
+            lucide.createIcons();
+        }
+
+        function logout() {
+            localStorage.removeItem(STORAGE_KEYS.SESSION);
+            state.currentUser = null;
+            document.getElementById('login-user').value = '';
+            document.getElementById('login-pass').value = '';
+            document.getElementById('main-app').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function getAllowedZoneNames() {
+            const allNames = state.zones.map(z => z.name);
+            if (!state.currentUser) return allNames;
+            if (isSuperAdmin() || state.currentUser.role === 'Revisión / Gerencia') {
+                return allNames;
+            }
+            const assigned = state.currentUser.zones || [];
+            const valid = allNames.filter(n => assigned.includes(n));
+            return valid.length > 0 ? valid : allNames;
+        }
+
+        function getZoneLabelWithCodes(zoneName) {
+            const z = state.zones.find(item => item.name === zoneName);
+            return z && z.codes ? `${z.name} - ${z.codes}` : zoneName;
+        }
+
+        // =========================================================
+        // POBLACIÓN DE SELECTORES Y FILTROS
+        // =========================================================
+        function populateDynamicSelects() {
+            const allowedZones = getAllowedZoneNames();
+
+            // 1. Filtro superior de zonas
+            const filterZone = document.getElementById('filter-zone');
+            const prevZone = filterZone.value;
+            filterZone.innerHTML = `<option value="ALL">Todas las Zonas (${allowedZones.length})</option>` +
+                allowedZones.map(z => `<option value="${escapeHtml(z)}">${escapeHtml(getZoneLabelWithCodes(z))}</option>`).join('');
+            if (allowedZones.includes(prevZone)) filterZone.value = prevZone;
+
+            // 2. Selectores de formularios (Transacciones, Turnos, Apoyo Externo)
+            const zoneOptions = allowedZones.map(z => `<option value="${escapeHtml(z)}">${escapeHtml(getZoneLabelWithCodes(z))}</option>`).join('');
+            ['tx-zone', 'shift-zone', 'ext-zone'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = zoneOptions;
+            });
+
+            // 3. Filtro dinámico de Meses basado en registros existentes
+            const monthSet = new Set();
+            [...state.txs, ...state.shifts, ...state.external].forEach(item => {
+                if (item.date && item.date.length >= 7) monthSet.add(item.date.slice(0, 7));
+            });
+            state.activeHistory.forEach(h => {
+                if (h.month) monthSet.add(h.month);
+            });
+            const sortedMonths = Array.from(monthSet).sort().reverse();
+            const filterMonth = document.getElementById('filter-month');
+            const prevMonth = filterMonth.value;
+            filterMonth.innerHTML = `<option value="ALL">Todos los Meses</option>` +
+                sortedMonths.map(ym => `<option value="${ym}">${formatMonthName(ym)}</option>`).join('');
+            if (sortedMonths.includes(prevMonth)) filterMonth.value = prevMonth;
+        }
+
+        function resetFilters() {
+            document.getElementById('filter-month').value = 'ALL';
+            document.getElementById('filter-zone').value = 'ALL';
+            document.getElementById('filter-method').value = 'ALL';
+            document.getElementById('filter-area').value = 'ALL';
+            refreshAll();
+        }
+
+        function switchTab(tabName) {
+            const tabs = ['finanzas', 'trabajos', 'sueldo'];
+            tabs.forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (t === tabName) {
+                    btn.className = 'py-3 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow cursor-pointer';
+                } else {
+                    btn.className = 'py-3 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition text-sky-200 hover:bg-slate-800/80 cursor-pointer';
+                }
+            });
+            if (tabName === 'finanzas') updateCharts();
+        }
+
+        // =========================================================
+        // FILTRADO CENTRAL Y ACTUALIZACIÓN GENERAL
+        // =========================================================
+        function getFilteredData() {
+            const m = document.getElementById('filter-month').value;
+            const z = document.getElementById('filter-zone').value;
+            const method = document.getElementById('filter-method').value;
+            const area = document.getElementById('filter-area').value;
+            const allowedZones = getAllowedZoneNames();
+
+            const matchCommon = (item) => {
+                if (!allowedZones.includes(item.zone)) return false;
+                if (m !== 'ALL' && (!item.date || !item.date.startsWith(m))) return false;
+                if (z !== 'ALL' && item.zone !== z) return false;
+                return true;
+            };
+
+            const txs = state.txs.filter(t => {
+                if (!matchCommon(t)) return false;
+                if (method !== 'ALL' && t.method !== method) return false;
+                if (area !== 'ALL' && t.respArea !== area) return false;
+                return true;
+            });
+
+            const shifts = state.shifts.filter(s => {
+                if (!matchCommon(s)) return false;
+                if (area !== 'ALL' && s.area !== area) return false;
+                return true;
+            });
+
+            const external = state.external.filter(e => {
+                if (!matchCommon(e)) return false;
+                if (area !== 'ALL' && area !== 'Apoyo Externo (Pueblo)') return false;
+                return true;
+            });
+
+            return { txs, shifts, external, monthFilter: m, zoneFilter: z };
+        }
+
+        function refreshAll() {
+            const { txs, shifts, external, monthFilter, zoneFilter } = getFilteredData();
+
+            // Banner de contexto
+            const periodTxt = monthFilter === 'ALL' ? 'Todos los periodos' : formatMonthName(monthFilter);
+            const zoneTxt = zoneFilter === 'ALL' ? `Zonas: ${getAllowedZoneNames().join(', ')}` : `Zona: ${getZoneLabelWithCodes(zoneFilter)}`;
+            document.getElementById('active-scope-banner').textContent = `${periodTxt} · ${zoneTxt}`;
+            document.getElementById('calc-period-label').textContent = `${periodTxt} (${zoneFilter === 'ALL' ? 'Consolidado' : zoneFilter})`;
+
+            // KPIs Financieros
+            const incomes = txs.filter(t => t.type === 'ingreso');
+            const expenses = txs.filter(t => t.type === 'gasto');
+            const totalIn = incomes.reduce((acc, t) => acc + Number(t.amount), 0);
+            const totalOut = expenses.reduce((acc, t) => acc + Number(t.amount), 0);
+            const netBalance = totalIn - totalOut;
+
+            document.getElementById('kpi-income').textContent = formatBs(totalIn);
+            document.getElementById('kpi-income-sub').textContent = `${incomes.length} cobro(s) registrado(s)`;
+            document.getElementById('kpi-expense').textContent = formatBs(totalOut);
+            document.getElementById('kpi-expense-sub').textContent = `${expenses.length} gasto(s) registrado(s)`;
+
+            const balEl = document.getElementById('kpi-balance');
+            balEl.textContent = formatBs(netBalance);
+            balEl.className = `text-2xl font-extrabold ${netBalance >= 0 ? 'text-blue-700' : 'text-rose-600'}`;
+
+            document.getElementById('badge-income-total').textContent = formatBs(totalIn);
+            document.getElementById('badge-expense-total').textContent = formatBs(totalOut);
+
+            // KPIs Trabajos y Apoyo
+            const totalHours = shifts.reduce((acc, s) => acc + Number(s.hours || 0), 0);
+            const totalExt = external.reduce((acc, e) => acc + Number(e.amount || 0), 0);
+            document.getElementById('kpi-shifts-count').textContent = `${shifts.length} turno(s)`;
+            document.getElementById('kpi-shifts-hours').textContent = `${totalHours.toFixed(1)} hrs`;
+            document.getElementById('kpi-external-total').textContent = formatBs(totalExt);
+
+            renderFinanceTables();
+            renderShiftsAndExternalTables(shifts, external);
+            recalculateAdminSalary();
+            renderActiveHistoryTable();
+            renderOjoCases();
+            updateCharts();
+            lucide.createIcons();
+        }
+
+        // =========================================================
+        // GRÁFICOS DINÁMICOS (CHART.JS)
+        // =========================================================
+        function updateCharts() {
+            if (typeof Chart === 'undefined') return;
+            const { txs } = getFilteredData();
+            const allowedZones = getAllowedZoneNames();
+
+            const zoneCanvas = document.getElementById('zoneChart');
+            const methodCanvas = document.getElementById('methodChart');
+            if (!zoneCanvas || !methodCanvas) return;
+
+            const incomeByZone = allowedZones.map(z =>
+                txs.filter(t => t.type === 'ingreso' && t.zone === z)
+                   .reduce((sum, t) => sum + Number(t.amount || 0), 0)
+            );
+            const expenseByZone = allowedZones.map(z =>
+                txs.filter(t => t.type === 'gasto' && t.zone === z)
+                   .reduce((sum, t) => sum + Number(t.amount || 0), 0)
+            );
+
+            if (zoneChartInstance) zoneChartInstance.destroy();
+            zoneChartInstance = new Chart(zoneCanvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: allowedZones,
+                    datasets: [
+                        {
+                            label: 'Ingresos (Bs.)',
+                            data: incomeByZone,
+                            backgroundColor: 'rgba(16, 185, 129, 0.85)',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Egresos (Bs.)',
+                            data: expenseByZone,
+                            backgroundColor: 'rgba(249, 115, 22, 0.85)',
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { font: { family: 'Inter', size: 11, weight: 'bold' } } }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { font: { size: 11 } } },
+                        x: { ticks: { font: { size: 11, weight: 'bold' } } }
+                    }
+                }
+            });
+
+            const qrTotal = txs.filter(t => t.type === 'ingreso' && t.method === 'QR')
+                               .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+            const cashTotal = txs.filter(t => t.type === 'ingreso' && t.method === 'Efectivo')
+                                 .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+
+            if (methodChartInstance) methodChartInstance.destroy();
+            methodChartInstance = new Chart(methodCanvas.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Pago QR', 'Efectivo'],
+                    datasets: [{
+                        data: [qrTotal, cashTotal],
+                        backgroundColor: ['#2563eb', '#10b981'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '62%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { font: { family: 'Inter', size: 11, weight: 'bold' } } }
+                    }
+                }
+            });
+        }
+
+        // =========================================================
+        // TABLAS FINANCIERAS Y REGISTRO DE MOVIMIENTOS
+        // =========================================================
+        function renderFinanceTables() {
+            const { txs } = getFilteredData();
+            const q = document.getElementById('search-tx').value.trim().toLowerCase();
+
+            const filtered = txs.filter(t =>
+                !q ||
+                t.desc.toLowerCase().includes(q) ||
+                t.respName.toLowerCase().includes(q) ||
+                t.zone.toLowerCase().includes(q) ||
+                (t.qrRef && t.qrRef.toLowerCase().includes(q))
+            );
+
+            const incomes = filtered.filter(t => t.type === 'ingreso').sort((a, b) => b.date.localeCompare(a.date));
+            const expenses = filtered.filter(t => t.type === 'gasto').sort((a, b) => b.date.localeCompare(a.date));
+
+            const renderRow = (t, colorClass) => `
+                <tr class="hover:bg-slate-50/90 transition">
+                    <td class="p-3 align-top">
+                        <div class="font-bold text-slate-800">${escapeHtml(t.date)}</div>
+                        <span class="inline-block mt-0.5 text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800">${escapeHtml(t.zone)}</span>
+                    </td>
+                    <td class="p-3 align-top">
+                        <div class="font-medium text-slate-700">${escapeHtml(t.desc)}</div>
+                        <span class="inline-flex items-center gap-1 mt-1 text-[10px] font-semibold px-2 py-0.5 rounded-full ${t.method === 'QR' ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-200 text-slate-700'}">
+                            ${escapeHtml(t.method)}
+                        </span>
+                    </td>
+                    <td class="p-3 align-top">
+                        <span class="block text-[10px] font-bold text-slate-500">${escapeHtml(t.respArea)}</span>
+                        <span class="font-semibold text-slate-800">${escapeHtml(t.respName)}</span>
+                    </td>
+                    <td class="p-3 align-top text-right font-extrabold ${colorClass}">
+                        ${formatBs(t.amount)}
+                    </td>
+                    <td class="p-3 align-top text-center">
+                        <div class="inline-flex items-center gap-1">
+                            ${(() => {
+                                const imgCount = (t.qrImages && t.qrImages.length) ? t.qrImages.length : (t.qrImage ? 1 : 0);
+                                const hasNote = Boolean(t.backupNote && t.backupNote.trim());
+                                if (t.method === 'QR' || imgCount > 0 || t.qrRef || hasNote) {
+                                    return `
+                                        <button onclick="viewQrReceipt('${t.id}')" title="Ver Respaldo, Notas (${imgCount} imagen/es)"
+                                            class="px-2 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-700 font-bold inline-flex items-center gap-1 transition cursor-pointer">
+                                            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                                            ${imgCount > 0 ? `<span class="text-[10px]">${imgCount}</span>` : ''}
+                                        </button>
+                                    `;
+                                }
+                                return `
+                                    <button onclick="viewQrReceipt('${t.id}')" title="Ver detalle de respaldo"
+                                        class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-bold transition cursor-pointer">
+                                        Nota
+                                    </button>
+                                `;
+                            })()}
+                            ${isSuperAdmin() ? `
+                                <button onclick="openEditTxModal('${t.id}')" title="Modificar registro (Super Admin)"
+                                    class="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 transition cursor-pointer">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="deleteTx('${t.id}')" title="Eliminar registro (Super Admin)"
+                                    class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition cursor-pointer">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+                    </td>
+                </tr>
+            `;
+
+            document.getElementById('income-table-body').innerHTML = incomes.length
+                ? incomes.map(t => renderRow(t, 'text-emerald-600')).join('')
+                : `<tr><td colspan="5" class="p-6 text-center text-slate-400">No hay ingresos registrados para este filtro.</td></tr>`;
+
+            document.getElementById('expense-table-body').innerHTML = expenses.length
+                ? expenses.map(t => renderRow(t, 'text-orange-600')).join('')
+                : `<tr><td colspan="5" class="p-6 text-center text-slate-400">No hay egresos registrados para este filtro.</td></tr>`;
+
+            lucide.createIcons();
+        }
+
+        function canWrite() {
+            return state.currentUser && state.currentUser.role !== 'Revisión / Gerencia';
+        }
+
+        function openTxModal(type) {
+            if (!canWrite()) {
+                showToast('Tu perfil es de solo lectura (Revisión / Gerencia).', 'rose');
+                return;
+            }
+            state.pendingQrImages = [];
+            renderPendingQrPreviews();
+            document.getElementById('tx-edit-id').value = '';
+            document.getElementById('tx-type').value = type;
+            document.getElementById('tx-desc').value = '';
+            document.getElementById('tx-amount').value = '';
+            document.getElementById('tx-qr-file').value = '';
+            document.getElementById('tx-qr-ref').value = '';
+            document.getElementById('tx-backup-note').value = '';
+            document.getElementById('tx-resp-name').value = state.currentUser ? state.currentUser.name : '';
+
+            const header = document.getElementById('tx-modal-header');
+            const title = document.getElementById('tx-modal-title');
+            const btn = document.getElementById('tx-submit-btn');
+
+            if (type === 'ingreso') {
+                header.className = 'px-6 py-4 bg-emerald-600 text-white flex items-center justify-between';
+                title.textContent = 'Registrar Nuevo Ingreso (Cobro WiFi)';
+                btn.className = 'px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow cursor-pointer';
+            } else {
+                header.className = 'px-6 py-4 bg-orange-600 text-white flex items-center justify-between';
+                title.textContent = 'Registrar Nuevo Egreso (Gasto Operativo)';
+                btn.className = 'px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold shadow cursor-pointer';
+            }
+            btn.textContent = 'Guardar Registro';
+
+            document.getElementById('tx-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function openEditTxModal(id) {
+            if (!isSuperAdmin()) {
+                showToast('Solo Administración Central puede modificar registros ya guardados.', 'rose');
+                return;
+            }
+            const tx = state.txs.find(t => t.id === id);
+            if (!tx) return;
+
+            state.pendingQrImages = (tx.qrImages && tx.qrImages.length) ? [...tx.qrImages] : (tx.qrImage ? [tx.qrImage] : []);
+            renderPendingQrPreviews();
+
+            document.getElementById('tx-edit-id').value = tx.id;
+            document.getElementById('tx-type').value = tx.type;
+            document.getElementById('tx-date').value = tx.date;
+            document.getElementById('tx-zone').value = tx.zone;
+            document.getElementById('tx-desc').value = tx.desc;
+            document.getElementById('tx-amount').value = tx.amount;
+            document.getElementById('tx-method').value = tx.method;
+            document.getElementById('tx-resp-area').value = tx.respArea;
+            document.getElementById('tx-resp-name').value = tx.respName;
+            document.getElementById('tx-qr-ref').value = tx.qrRef || '';
+            document.getElementById('tx-backup-note').value = tx.backupNote || '';
+
+            const header = document.getElementById('tx-modal-header');
+            const title = document.getElementById('tx-modal-title');
+            const btn = document.getElementById('tx-submit-btn');
+
+            header.className = 'px-6 py-4 bg-amber-600 text-white flex items-center justify-between';
+            title.textContent = `Modificar ${tx.type === 'ingreso' ? 'Ingreso' : 'Egreso'} (Super Admin)`;
+            btn.className = 'px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold shadow cursor-pointer';
+            btn.textContent = 'Actualizar Registro';
+
+            document.getElementById('tx-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeTxModal() {
+            document.getElementById('tx-modal').classList.add('hidden');
+        }
+
+        function toggleQrUploadSection() {
+            // Disponible tanto para QR como para comprobantes físicos en Efectivo (hasta 6 imágenes)
+            document.getElementById('qr-upload-box').classList.remove('hidden');
+        }
+
+        function handleQrFileSelect(e) {
+            const files = Array.from(e.target.files || []);
+            if (!files.length) return;
+
+            const remaining = 6 - state.pendingQrImages.length;
+            if (remaining <= 0) {
+                showToast('Ya alcanzaste el límite máximo de 6 imágenes de respaldo.', 'rose');
+                e.target.value = '';
+                return;
+            }
+
+            const allowedFiles = files.slice(0, remaining);
+            if (files.length > remaining) {
+                showToast(`Solo se agregaron ${remaining} imagen(es) para no superar el máximo de 6.`, 'rose');
+            }
+
+            allowedFiles.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    state.pendingQrImages.push(ev.target.result);
+                    renderPendingQrPreviews();
+                };
+                reader.readAsDataURL(file);
+            });
+            e.target.value = '';
+        }
+
+        function removePendingQrImage(index) {
+            state.pendingQrImages.splice(index, 1);
+            renderPendingQrPreviews();
+        }
+
+        function renderPendingQrPreviews() {
+            const grid = document.getElementById('tx-qr-preview-grid');
+            const counter = document.getElementById('qr-files-count');
+            if (counter) counter.textContent = `${state.pendingQrImages.length} / 6`;
+            if (!grid) return;
+
+            if (!state.pendingQrImages.length) {
+                grid.classList.add('hidden');
+                grid.innerHTML = '';
+                return;
+            }
+
+            grid.classList.remove('hidden');
+            grid.innerHTML = state.pendingQrImages.map((src, idx) => `
+                <div class="relative group rounded-lg overflow-hidden border border-slate-300 bg-white h-20">
+                    <img src="${src}" alt="Respaldo ${idx + 1}" class="w-full h-full object-cover">
+                    <button type="button" onclick="removePendingQrImage(${idx})"
+                        class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow cursor-pointer">
+                        ✕
+                    </button>
+                    <span class="absolute bottom-0.5 left-1 text-[9px] font-bold bg-slate-900/75 text-white px-1.5 rounded">#${idx + 1}</span>
+                </div>
+            `).join('');
+        }
+
+        function saveTransaction(e) {
+            e.preventDefault();
+            const editId = document.getElementById('tx-edit-id').value;
+            const imgs = [...state.pendingQrImages];
+            const respName = document.getElementById('tx-resp-name').value.trim();
+            registerStaffNameIfNew(respName);
+
+            const payload = {
+                type: document.getElementById('tx-type').value,
+                date: document.getElementById('tx-date').value,
+                zone: document.getElementById('tx-zone').value,
+                desc: document.getElementById('tx-desc').value.trim(),
+                amount: parseFloat(document.getElementById('tx-amount').value),
+                method: document.getElementById('tx-method').value,
+                respArea: document.getElementById('tx-resp-area').value,
+                respName,
+                qrRef: document.getElementById('tx-qr-ref').value.trim(),
+                backupNote: document.getElementById('tx-backup-note').value.trim(),
+                qrImage: imgs[0] || '',
+                qrImages: imgs
+            };
+
+            if (editId) {
+                const idx = state.txs.findIndex(t => t.id === editId);
+                if (idx !== -1) state.txs[idx] = { ...state.txs[idx], ...payload };
+                showToast('Registro actualizado correctamente.');
+            } else {
+                state.txs.unshift({ id: 'tx_' + Date.now(), ...payload });
+            }
+
+            saveAllState();
+            populateDynamicSelects();
+            closeTxModal();
+            refreshAll();
+        }
+
+        function deleteTx(id) {
+            if (!isSuperAdmin()) {
+                showToast('Solo Administración Central o Super Administrador 2 pueden eliminar registros.', 'rose');
+                return;
+            }
+            state.txs = state.txs.filter(t => t.id !== id);
+            saveAllState();
+            refreshAll();
+        }
+
+        function viewQrReceipt(id) {
+            const tx = state.txs.find(t => t.id === id);
+            if (!tx) return;
+
+            const images = (tx.qrImages && tx.qrImages.length)
+                ? tx.qrImages
+                : (tx.qrImage ? [tx.qrImage] : []);
+
+            const box = document.getElementById('qr-modal-content');
+            box.innerHTML = `
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-left text-xs space-y-1.5">
+                    <div class="flex justify-between"><span class="text-slate-500">Operación:</span><span class="font-bold uppercase ${tx.type === 'ingreso' ? 'text-emerald-600' : 'text-orange-600'}">${tx.type}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Fecha / Zona:</span><span class="font-bold">${escapeHtml(tx.date)} · ${escapeHtml(tx.zone)}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Monto:</span><span class="font-extrabold text-slate-900">${formatBs(tx.amount)}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Responsable:</span><span class="font-semibold">${escapeHtml(tx.respArea)} — ${escapeHtml(tx.respName)}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Ref. QR:</span><span class="font-mono font-bold text-blue-700">${escapeHtml(tx.qrRef || 'Sin referencia')}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Respaldos adjuntos:</span><span class="font-bold text-slate-800">${images.length} / 6 imágenes</span></div>
+                    <div class="pt-1 text-slate-600"><strong>Detalle:</strong> ${escapeHtml(tx.desc)}</div>
+                    ${tx.backupNote ? `
+                        <div class="mt-2 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-slate-800">
+                            <span class="block text-[10px] font-extrabold uppercase text-amber-800 mb-0.5">Bloc de Notas de Respaldo:</span>
+                            <p class="whitespace-pre-line text-xs">${escapeHtml(tx.backupNote)}</p>
+                        </div>
+                    ` : ''}
+                </div>
+                ${images.length > 0
+                    ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        ${images.map((src, i) => `
+                            <div class="rounded-xl border border-slate-300 overflow-hidden bg-slate-50 shadow-sm">
+                                <div class="px-2.5 py-1 bg-slate-200 text-[10px] font-bold text-slate-700 text-left">Comprobante #${i + 1}</div>
+                                <img src="${src}" alt="Comprobante ${i + 1}" class="w-full max-h-64 object-contain bg-white">
+                            </div>
+                        `).join('')}
+                       </div>`
+                    : `<div class="p-6 rounded-xl border-2 border-dashed border-slate-300 text-slate-500 text-xs">
+                        <i data-lucide="file-check" class="w-8 h-8 mx-auto text-blue-500 mb-2"></i>
+                        Pago validado mediante referencia bancaria <strong>${escapeHtml(tx.qrRef || 'QR Digital')}</strong>.<br>(No se adjuntaron capturas de pantalla adicionales).
+                       </div>`
+                }
+            `;
+            document.getElementById('qr-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeQrModal() {
+            document.getElementById('qr-modal').classList.add('hidden');
+        }
+
+        // =========================================================
+        // PESTAÑA 2: TURNOS / ASISTENCIA Y APOYO EXTERNO (PUEBLO)
+        // =========================================================
+        function calculateHoursDiff(tIn, tOut) {
+            const [h1, m1] = tIn.split(':').map(Number);
+            const [h2, m2] = tOut.split(':').map(Number);
+            let diff = (h2 * 60 + m2) - (h1 * 60 + m1);
+            if (diff < 0) diff += 24 * 60;
+            return Math.round((diff / 60) * 10) / 10;
+        }
+
+        function addShiftRecord(e) {
+            e.preventDefault();
+            if (!canWrite()) return;
+            const editId = document.getElementById('shift-edit-id').value;
+            const timeIn = document.getElementById('shift-in').value;
+            const timeOut = document.getElementById('shift-out').value;
+            const hours = calculateHoursDiff(timeIn, timeOut);
+            const person = document.getElementById('shift-person').value.trim();
+            registerStaffNameIfNew(person);
+
+            const payload = {
+                date: document.getElementById('shift-date').value,
+                zone: document.getElementById('shift-zone').value,
+                area: document.getElementById('shift-area').value,
+                person,
+                timeIn,
+                timeOut,
+                hours,
+                task: document.getElementById('shift-task').value.trim()
+            };
+
+            if (editId) {
+                const idx = state.shifts.findIndex(s => s.id === editId);
+                if (idx !== -1) state.shifts[idx] = { ...state.shifts[idx], ...payload };
+                cancelEditShift();
+                showToast('Jornada de personal actualizada.');
+            } else {
+                state.shifts.unshift({ id: 'sh_' + Date.now(), ...payload });
+                document.getElementById('shift-task').value = '';
+            }
+
+            saveAllState();
+            populateDynamicSelects();
+            refreshAll();
+        }
+
+        function editShiftRecord(id) {
+            if (!isSuperAdmin()) return;
+            const s = state.shifts.find(item => item.id === id);
+            if (!s) return;
+            document.getElementById('shift-edit-id').value = s.id;
+            document.getElementById('shift-date').value = s.date;
+            document.getElementById('shift-zone').value = s.zone;
+            document.getElementById('shift-area').value = s.area;
+            document.getElementById('shift-person').value = s.person;
+            document.getElementById('shift-in').value = s.timeIn;
+            document.getElementById('shift-out').value = s.timeOut;
+            document.getElementById('shift-task').value = s.task;
+
+            document.getElementById('shift-form-title').textContent = 'Editando Jornada de Personal (Super Admin)';
+            document.getElementById('btn-cancel-edit-shift').classList.remove('hidden');
+            document.getElementById('btn-submit-shift').textContent = 'Actualizar Jornada';
+            document.getElementById('btn-submit-shift').className = 'w-full py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold shadow transition cursor-pointer';
+        }
+
+        function cancelEditShift() {
+            document.getElementById('shift-edit-id').value = '';
+            document.getElementById('shift-task').value = '';
+            document.getElementById('shift-form-title').textContent = 'Registrar Turno y Trabajo Realizado';
+            document.getElementById('btn-cancel-edit-shift').classList.add('hidden');
+            document.getElementById('btn-submit-shift').textContent = '+ Guardar Jornada y Trabajo';
+            document.getElementById('btn-submit-shift').className = 'w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold shadow transition cursor-pointer';
+        }
+
+        function deleteShift(id) {
+            if (!isSuperAdmin()) {
+                showToast('Solo los Super Administradores pueden eliminar jornadas.', 'rose');
+                return;
+            }
+            state.shifts = state.shifts.filter(s => s.id !== id);
+            saveAllState();
+            refreshAll();
+        }
+
+        function addExternalHelp(e) {
+            e.preventDefault();
+            if (!canWrite()) return;
+            const date = document.getElementById('ext-date').value;
+            const zone = document.getElementById('ext-zone').value;
+            const person = document.getElementById('ext-person').value.trim();
+            const amount = parseFloat(document.getElementById('ext-amount').value);
+            const task = document.getElementById('ext-task').value.trim();
+            const syncExpense = document.getElementById('ext-sync-expense').checked;
+
+            const extRecord = {
+                id: 'ext_' + Date.now(),
+                date,
+                zone,
+                person,
+                amount,
+                task
+            };
+            state.external.unshift(extRecord);
+
+            if (syncExpense) {
+                state.txs.unshift({
+                    id: 'tx_ext_' + Date.now(),
+                    type: 'gasto',
+                    date,
+                    zone,
+                    desc: `Apoyo externo (${person}): ${task}`,
+                    amount,
+                    method: 'Efectivo',
+                    respArea: 'Apoyo Externo (Pueblo)',
+                    respName: person,
+                    qrRef: '',
+                    qrImage: ''
+                });
+            }
+
+            document.getElementById('ext-person').value = '';
+            document.getElementById('ext-amount').value = '';
+            document.getElementById('ext-task').value = '';
+            saveAllState();
+            populateDynamicSelects();
+            refreshAll();
+        }
+
+        function deleteExternal(id) {
+            if (!isSuperAdmin()) {
+                showToast('Solo los Super Administradores pueden eliminar registros de apoyo.', 'rose');
+                return;
+            }
+            state.external = state.external.filter(item => item.id !== id);
+            saveAllState();
+            refreshAll();
+        }
+
+        function renderShiftsAndExternalTables(shifts, external) {
+            document.getElementById('shifts-table-body').innerHTML = shifts.length
+                ? shifts.map(s => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 align-top">
+                            <div class="font-bold text-slate-800">${escapeHtml(s.date)}</div>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800">${escapeHtml(s.zone)}</span>
+                        </td>
+                        <td class="p-3 align-top">
+                            <span class="block text-[10px] font-bold text-slate-500">${escapeHtml(s.area)}</span>
+                            <span class="font-bold text-slate-800">${escapeHtml(s.person)}</span>
+                        </td>
+                        <td class="p-3 align-top">
+                            <div class="font-mono text-slate-700">${escapeHtml(s.timeIn)} - ${escapeHtml(s.timeOut)}</div>
+                            <span class="text-[10px] font-bold text-emerald-700">${s.hours} hrs</span>
+                        </td>
+                        <td class="p-3 align-top text-slate-600">${escapeHtml(s.task)}</td>
+                        <td class="p-3 align-top text-center">
+                            <div class="inline-flex items-center gap-1">
+                                ${isSuperAdmin() ? `
+                                    <button onclick="editShiftRecord('${s.id}')" title="Modificar turno" class="p-1.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 cursor-pointer"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                                    <button onclick="deleteShift('${s.id}')" title="Eliminar" class="p-1.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                                ` : '<span class="text-[10px] text-slate-400">Solo lectura</span>'}
+                            </div>
+                        </td>
+                    </tr>
+                `).join('')
+                : `<tr><td colspan="5" class="p-6 text-center text-slate-400">Sin turnos registrados en este filtro.</td></tr>`;
+
+            document.getElementById('external-table-body').innerHTML = external.length
+                ? external.map(e => `
+                    <tr class="hover:bg-amber-50/40">
+                        <td class="p-3 align-top">
+                            <div class="font-bold text-slate-800">${escapeHtml(e.date)}</div>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">${escapeHtml(e.zone)}</span>
+                        </td>
+                        <td class="p-3 align-top font-bold text-slate-800">${escapeHtml(e.person)}</td>
+                        <td class="p-3 align-top text-slate-600">${escapeHtml(e.task)}</td>
+                        <td class="p-3 align-top text-right font-extrabold text-amber-700">${formatBs(e.amount)}</td>
+                        <td class="p-3 align-top text-center">
+                            ${isSuperAdmin() ? `<button onclick="deleteExternal('${e.id}')" class="p-1.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : '<span class="text-[10px] text-slate-400">Solo lectura</span>'}
+                        </td>
+                    </tr>
+                `).join('')
+                : `<tr><td colspan="5" class="p-6 text-center text-slate-400">No hay pagos a apoyo externo registrados.</td></tr>`;
+        }
+
+        // =========================================================
+        // PESTAÑA 3: SUELDO ADMINISTRADOR Y BITÁCORA "OJO"
+        // =========================================================
+        function recalculateAdminSalary() {
+            const qrRaw = Number(document.getElementById('calc-qr-raw').value) || 0;
+            const qrPlus = Number(document.getElementById('calc-qr-plus').value) || 0;
+            const qrMinus = Number(document.getElementById('calc-qr-minus').value) || 0;
+            const cash = Number(document.getElementById('calc-cash').value) || 0;
+            const central = Number(document.getElementById('calc-central').value) || 0;
+            const annual = Number(document.getElementById('calc-annual').value) || 0;
+
+            state.calc = { qrRaw, qrPlus, qrMinus, cash, central, annual };
+            const baseUsers = Number(state.settings.baseUsers) || 30;
+            const baseAmount = Number(state.settings.baseAmount) || 500;
+            const qrNet = Math.max(0, qrRaw + qrPlus - qrMinus);
+            const totalActive = qrNet + cash + central + annual;
+            const salary = (totalActive / baseUsers) * baseAmount;
+
+            document.getElementById('calc-qr-net').textContent = `${qrNet} usuarios`;
+            document.getElementById('calc-summary-qr').textContent = qrNet;
+            document.getElementById('calc-total-active').textContent = totalActive;
+            document.getElementById('calc-formula-text').textContent = `(${totalActive} usuarios activos ÷ ${baseUsers}) × ${formatBs(baseAmount)}`;
+            document.getElementById('calc-final-bs').textContent = formatBs(salary);
+
+            // Actualizar también tarjeta KPI en Pestaña 1
+            document.getElementById('kpi-admin-pay').textContent = formatBs(salary);
+            document.getElementById('kpi-admin-sub').textContent = `${totalActive} activos · Base ${baseUsers} = ${formatBs(baseAmount)}`;
+
+            return { qrNet, totalActive, salary };
+        }
+
+        function registerAdminPayAsExpense() {
+            if (!canWrite()) return;
+            const { totalActive, salary } = recalculateAdminSalary();
+            const today = new Date().toISOString().split('T')[0];
+            const defaultZone = getAllowedZoneNames()[0] || 'Naranjitos';
+
+            state.txs.unshift({
+                id: 'tx_adm_' + Date.now(),
+                type: 'gasto',
+                date: today,
+                zone: defaultZone,
+                desc: `Liquidación honorarios Administrador (${totalActive} usuarios activos)`,
+                amount: Number(salary.toFixed(2)),
+                method: 'QR',
+                respArea: 'Administración',
+                respName: state.currentUser ? state.currentUser.name : 'Administrador',
+                qrRef: 'LIQ-ADMIN',
+                qrImage: ''
+            });
+            saveAllState();
+            populateDynamicSelects();
+            refreshAll();
+            switchTab('finanzas');
+        }
+
+        function saveMonthlyActiveHistory() {
+            if (!canWrite()) return;
+            const { qrNet, totalActive, salary } = recalculateAdminSalary();
+            const monthInput = document.getElementById('history-month-input').value;
+            const filterMonth = document.getElementById('filter-month').value;
+            const targetMonth = monthInput || (filterMonth !== 'ALL' ? filterMonth : new Date().toISOString().slice(0, 7));
+            const zoneFilter = document.getElementById('filter-zone').value;
+            const targetZone = zoneFilter === 'ALL' ? 'Consolidado' : zoneFilter;
+
+            const existingIdx = state.activeHistory.findIndex(h => h.month === targetMonth && h.zone === targetZone);
+            const entry = {
+                id: existingIdx !== -1 ? state.activeHistory[existingIdx].id : 'ah_' + Date.now(),
+                month: targetMonth,
+                zone: targetZone,
+                qrNet,
+                cash: state.calc.cash,
+                central: state.calc.central,
+                annual: state.calc.annual,
+                totalActive,
+                salary: Number(salary.toFixed(2))
+            };
+
+            if (existingIdx !== -1) {
+                state.activeHistory[existingIdx] = entry;
+            } else {
+                state.activeHistory.unshift(entry);
+            }
+
+            state.activeHistory.sort((a, b) => b.month.localeCompare(a.month));
+            saveAllState();
+            populateDynamicSelects();
+            renderActiveHistoryTable();
+            showToast(`Cierre de ${formatMonthName(targetMonth)} guardado en el historial.`);
+        }
+
+        function deleteActiveHistory(id) {
+            if (!isSuperAdmin()) {
+                showToast('Solo los Super Administradores pueden eliminar cierres mensuales.', 'rose');
+                return;
+            }
+            state.activeHistory = state.activeHistory.filter(h => h.id !== id);
+            saveAllState();
+            renderActiveHistoryTable();
+        }
+
+        function loadHistoryToCalculator(id) {
+            if (!isSuperAdmin()) return;
+            const h = state.activeHistory.find(item => item.id === id);
+            if (!h) return;
+            document.getElementById('calc-qr-raw').value = h.qrNet;
+            document.getElementById('calc-qr-plus').value = 0;
+            document.getElementById('calc-qr-minus').value = 0;
+            document.getElementById('calc-cash').value = h.cash;
+            document.getElementById('calc-central').value = h.central;
+            document.getElementById('calc-annual').value = h.annual;
+            document.getElementById('history-month-input').value = h.month;
+            recalculateAdminSalary();
+            showToast(`Datos de ${formatMonthName(h.month)} cargados para modificar y volver a guardar.`);
+        }
+
+        function renderActiveHistoryTable() {
+            const tbody = document.getElementById('active-history-body');
+            if (!tbody) return;
+            const zFilter = document.getElementById('filter-zone').value;
+            const rows = state.activeHistory.filter(h => zFilter === 'ALL' || h.zone === zFilter || h.zone === 'Consolidado');
+
+            if (!rows.length) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">No hay cierres mensuales registrados aún.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = rows.map(h => `
+                <tr class="hover:bg-indigo-50/40">
+                    <td class="p-3 font-bold text-slate-800">${escapeHtml(formatMonthName(h.month))}</td>
+                    <td class="p-3">
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800">
+                            ${escapeHtml(h.zone === 'Consolidado' ? 'Consolidado Zonas' : getZoneLabelWithCodes(h.zone))}
+                        </span>
+                    </td>
+                    <td class="p-3 text-center font-bold text-blue-700">${h.qrNet}</td>
+                    <td class="p-3 text-center text-slate-600">${h.cash} Ef. / ${h.central} Cent. / ${h.annual} Anual</td>
+                    <td class="p-3 text-center font-black text-indigo-900">${h.totalActive}</td>
+                    <td class="p-3 text-right font-extrabold text-emerald-700">${formatBs(h.salary)}</td>
+                    <td class="p-3 text-center">
+                        <div class="inline-flex items-center gap-1">
+                            ${isSuperAdmin() ? `
+                                <button onclick="loadHistoryToCalculator('${h.id}')" title="Cargar y modificar cierre"
+                                    class="p-1.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 cursor-pointer">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="deleteActiveHistory('${h.id}')" title="Eliminar registro"
+                                    class="p-1.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            ` : '<span class="text-[10px] text-slate-400">Solo lectura</span>'}
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function detectZoneFromCode(codeStr) {
+            const clean = String(codeStr || '').trim();
+            if (!clean) return 'Sin identificar';
+            for (const z of state.zones) {
+                const prefixes = z.codes.split(',').map(p => {
+                    const raw = p.trim().replace(/x/gi, '');
+                    // Soporta formatos como "50000" -> prefijo "500" y "500xx" -> prefijo "500"
+                    return raw.replace(/00$/, '');
+                });
+                for (const pref of prefixes) {
+                    if (pref && clean.startsWith(pref)) {
+                        return getZoneLabelWithCodes(z.name);
+                    }
+                }
+            }
+            return 'Otra / General';
+        }
+
+        function previewCodeZone(val) {
+            const detected = detectZoneFromCode(val);
+            document.getElementById('ojo-zone-hint').textContent = `Zona detectada: ${detected}`;
+        }
+
+        function addOjoCase(e) {
+            e.preventDefault();
+            if (!canWrite()) return;
+            const code = document.getElementById('ojo-code').value.trim();
+            const status = document.getElementById('ojo-status').value;
+            const note = document.getElementById('ojo-note').value.trim();
+
+            state.ojo.unshift({
+                id: 'ojo_' + Date.now(),
+                code,
+                status,
+                note
+            });
+            document.getElementById('ojo-code').value = '';
+            document.getElementById('ojo-note').value = '';
+            document.getElementById('ojo-zone-hint').textContent = 'Zona detectada: —';
+            saveAllState();
+            renderOjoCases();
+        }
+
+        function deleteOjoCase(id) {
+            if (!isSuperAdmin()) {
+                showToast('Solo los Super Administradores pueden eliminar observaciones de bitácora.', 'rose');
+                return;
+            }
+            state.ojo = state.ojo.filter(o => o.id !== id);
+            saveAllState();
+            renderOjoCases();
+        }
+
+        function renderOjoCases() {
+            const container = document.getElementById('ojo-list');
+            if (!state.ojo.length) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">No hay casos observados en bitácora.</p>`;
+                return;
+            }
+            container.innerHTML = state.ojo.map(o => {
+                const zName = detectZoneFromCode(o.code);
+                const badgeColor = o.status === 'Regularizado'
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : (o.status === 'Saldo a Favor' ? 'bg-blue-100 text-blue-700' : 'bg-rose-100 text-rose-700');
+
+                return `
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start justify-between gap-2 text-xs">
+                        <div>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="font-black text-slate-900">#${escapeHtml(o.code)}</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">${escapeHtml(zName)}</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded ${badgeColor}">${escapeHtml(o.status)}</span>
+                            </div>
+                            <p class="text-slate-600 mt-1">${escapeHtml(o.note)}</p>
+                        </div>
+                        ${isSuperAdmin() ? `
+                            <button onclick="deleteOjoCase('${o.id}')" class="text-slate-400 hover:text-rose-600 p-1 cursor-pointer">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        // =========================================================
+        // GESTIÓN DE USUARIOS Y CONFIGURACIÓN DE PÁGINA (SUPER ADMIN)
+        // =========================================================
+        function switchAdminSubtab(subtab) {
+            const isUsers = subtab === 'users';
+            document.getElementById('admin-panel-users').classList.toggle('hidden', !isUsers);
+            document.getElementById('admin-panel-system').classList.toggle('hidden', isUsers);
+
+            document.getElementById('admin-subtab-users').className = isUsers
+                ? 'px-4 py-2.5 rounded-t-xl text-xs font-extrabold bg-white text-blue-800 border-t border-x border-slate-200 cursor-pointer'
+                : 'px-4 py-2.5 rounded-t-xl text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer';
+
+            document.getElementById('admin-subtab-system').className = !isUsers
+                ? 'px-4 py-2.5 rounded-t-xl text-xs font-extrabold bg-white text-indigo-800 border-t border-x border-slate-200 cursor-pointer'
+                : 'px-4 py-2.5 rounded-t-xl text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer';
+            lucide.createIcons();
+        }
+
+        function openUsersModal(defaultTab = 'users') {
+            const box = document.getElementById('user-zones-checkboxes');
+            box.innerHTML = state.zones.map(z => `
+                <label class="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
+                    <input type="checkbox" name="user-zone-chk" value="${escapeHtml(z.name)}" checked class="rounded text-blue-600">
+                    <span>${escapeHtml(z.name)}</span>
+                </label>
+            `).join('');
+
+            // Cargar ajustes actuales de la página
+            document.getElementById('cfg-title').value = state.settings.brandTitle;
+            document.getElementById('cfg-region').value = state.settings.brandRegion;
+            document.getElementById('cfg-slogan').value = state.settings.brandSlogan;
+            document.getElementById('cfg-base-users').value = state.settings.baseUsers;
+            document.getElementById('cfg-base-amount').value = state.settings.baseAmount;
+
+            cancelEditUser();
+            renderUsersList();
+            switchAdminSubtab(defaultTab);
+            document.getElementById('users-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function saveSystemSettings(e) {
+            e.preventDefault();
+            state.settings = {
+                brandTitle: document.getElementById('cfg-title').value.trim(),
+                brandRegion: document.getElementById('cfg-region').value.trim(),
+                brandSlogan: document.getElementById('cfg-slogan').value.trim(),
+                baseUsers: Math.max(1, Number(document.getElementById('cfg-base-users').value) || 30),
+                baseAmount: Math.max(1, Number(document.getElementById('cfg-base-amount').value) || 500)
+            };
+            saveAllState();
+            applySystemSettingsToUI();
+            refreshAll();
+            showToast('Configuración y parámetros de la página actualizados.');
+        }
+
+        function exportFullBackupJSON() {
+            const backup = {
+                exportedAt: new Date().toISOString(),
+                settings: state.settings,
+                users: state.users,
+                zones: state.zones,
+                txs: state.txs,
+                shifts: state.shifts,
+                external: state.external,
+                ojo: state.ojo,
+                activeHistory: state.activeHistory,
+                calc: state.calc
+            };
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Respaldo_Sistema_Racotel_${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Copia de seguridad completa descargada.');
+        }
+
+        function importFullBackupJSON(e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const data = JSON.parse(ev.target.result);
+                    if (data.users && data.zones && data.txs) {
+                        state.users = data.users;
+                        state.zones = data.zones;
+                        state.txs = data.txs;
+                        state.shifts = data.shifts || [];
+                        state.external = data.external || [];
+                        state.ojo = data.ojo || [];
+                        state.activeHistory = data.activeHistory || [];
+                        state.settings = { ...DEFAULT_SETTINGS, ...(data.settings || {}) };
+                        state.calc = data.calc || state.calc;
+                        saveAllState();
+                        applySystemSettingsToUI();
+                        populateDynamicSelects();
+                        renderUsersList();
+                        refreshAll();
+                        showToast('Copia de seguridad restaurada correctamente.');
+                    } else {
+                        showToast('El archivo seleccionado no es un respaldo válido.', 'rose');
+                    }
+                } catch (err) {
+                    showToast('Error al leer el archivo de respaldo.', 'rose');
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        }
+
+        function closeUsersModal() {
+            document.getElementById('users-modal').classList.add('hidden');
+        }
+
+        function renderUsersList() {
+            document.getElementById('user-quota-label').textContent = `Cupos utilizados: ${state.users.length} de ${MAX_USERS} personas`;
+            const container = document.getElementById('users-list-container');
+
+            container.innerHTML = state.users.map(u => `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <div class="font-bold text-slate-800">${escapeHtml(u.name)} <span class="text-blue-600 font-mono">(@${escapeHtml(u.username)})</span> · <span class="font-mono text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded">Clave: ${escapeHtml(u.password)}</span></div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(u.role)} · Zonas: ${(u.zones || []).join(', ')}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="editUserAccount('${u.id}')" class="px-2.5 py-1 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-800 font-bold cursor-pointer">
+                            Cambiar Clave / Editar
+                        </button>
+                        ${u.id !== state.currentUser.id ? `
+                            <button onclick="deleteUserAccount('${u.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold cursor-pointer">
+                                Quitar
+                            </button>
+                        ` : '<span class="text-[10px] text-slate-400 px-2">Sesión actual</span>'}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function editUserAccount(id) {
+            const u = state.users.find(item => item.id === id);
+            if (!u) return;
+            document.getElementById('edit-user-id').value = u.id;
+            document.getElementById('u-name').value = u.name;
+            document.getElementById('u-username').value = u.username;
+            document.getElementById('u-password').value = u.password;
+            document.getElementById('u-role').value = u.role;
+
+            document.querySelectorAll('input[name="user-zone-chk"]').forEach(chk => {
+                chk.checked = (u.zones || []).includes(chk.value);
+            });
+
+            document.getElementById('user-form-title').textContent = `Editando a ${u.name}`;
+            document.getElementById('btn-cancel-edit-user').classList.remove('hidden');
+        }
+
+        function cancelEditUser() {
+            document.getElementById('edit-user-id').value = '';
+            document.getElementById('u-name').value = '';
+            document.getElementById('u-username').value = '';
+            document.getElementById('u-password').value = '';
+            document.getElementById('user-form-title').textContent = 'Crear Nuevo Acceso';
+            document.getElementById('btn-cancel-edit-user').classList.add('hidden');
+        }
+
+        function saveUserAccount(e) {
+            e.preventDefault();
+            const editId = document.getElementById('edit-user-id').value;
+            const name = document.getElementById('u-name').value.trim();
+            const username = document.getElementById('u-username').value.trim();
+            const password = document.getElementById('u-password').value.trim();
+            const role = document.getElementById('u-role').value;
+            const zones = Array.from(document.querySelectorAll('input[name="user-zone-chk"]:checked')).map(c => c.value);
+
+            if (!editId && state.users.length >= MAX_USERS) {
+                showToast(`Límite alcanzado: solo se permiten ${MAX_USERS} cuentas autorizadas.`, 'rose');
+                return;
+            }
+
+            if (role === 'Super Administrador 2') {
+                const existingSA2 = state.users.find(u => u.role === 'Super Administrador 2' && u.id !== editId);
+                if (existingSA2) {
+                    showToast(`Ya existe un Super Administrador 2 (${existingSA2.name}). Cámbiale el rol antes de designar a otro.`, 'rose');
+                    return;
+                }
+            }
+
+            if (editId) {
+                const idx = state.users.findIndex(u => u.id === editId);
+                if (idx !== -1) {
+                    state.users[idx] = { ...state.users[idx], name, username, password, role, zones };
+                }
+            } else {
+                state.users.push({
+                    id: 'u_' + Date.now(),
+                    name,
+                    username,
+                    password,
+                    role,
+                    zones
+                });
+            }
+
+            saveAllState();
+            cancelEditUser();
+            renderUsersList();
+        }
+
+        function deleteUserAccount(id) {
+            state.users = state.users.filter(u => u.id !== id);
+            saveAllState();
+            renderUsersList();
+        }
+
+        // =========================================================
+        // GESTOR GENERAL DE ZONAS Y CÓDIGOS
+        // =========================================================
+        function openZonesModal() {
+            renderZonesList();
+            document.getElementById('zones-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeZonesModal() {
+            document.getElementById('zones-modal').classList.add('hidden');
+        }
+
+        function renderZonesList() {
+            const container = document.getElementById('zones-list-container');
+            container.innerHTML = state.zones.map(z => `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <span class="font-bold text-slate-800">${escapeHtml(z.name)} - ${escapeHtml(z.codes)}</span>
+                    </div>
+                    ${state.zones.length > 1 ? `
+                        <button onclick="deleteZone('${z.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold cursor-pointer">
+                            Eliminar
+                        </button>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        function addNewZone(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-zone-name').value.trim();
+            const codes = document.getElementById('new-zone-codes').value.trim();
+            if (!name) return;
+
+            state.zones.push({
+                id: 'z_' + Date.now(),
+                name,
+                codes
+            });
+
+            // Asignar automáticamente a Administración Central
+            state.users.forEach(u => {
+                if (u.role === 'Administración Central' && !u.zones.includes(name)) {
+                    u.zones.push(name);
+                }
+            });
+
+            document.getElementById('new-zone-name').value = '';
+            document.getElementById('new-zone-codes').value = '';
+            saveAllState();
+            populateDynamicSelects();
+            renderZonesList();
+            refreshAll();
+        }
+
+        function deleteZone(id) {
+            state.zones = state.zones.filter(z => z.id !== id);
+            saveAllState();
+            populateDynamicSelects();
+            renderZonesList();
+            refreshAll();
+        }
+
+        // =========================================================
+        // INFORME MENSUAL COMPLETO (VISTA PREVIA PDF + EXCEL CSV)
+        // =========================================================
+        function openReportModal() {
+            const { txs, shifts, external, monthFilter, zoneFilter } = getFilteredData();
+            const { qrNet, totalActive, salary } = recalculateAdminSalary();
+
+            const incomes = txs.filter(t => t.type === 'ingreso');
+            const expenses = txs.filter(t => t.type === 'gasto');
+            const totalIn = incomes.reduce((s, t) => s + Number(t.amount), 0);
+            const totalOut = expenses.reduce((s, t) => s + Number(t.amount), 0);
+            const netSaldo = totalIn - totalOut;
+
+            const periodTitle = monthFilter === 'ALL' ? 'Consolidado General' : formatMonthName(monthFilter);
+            const zoneTitle = zoneFilter === 'ALL' ? getAllowedZoneNames().join(' · ') : getZoneLabelWithCodes(zoneFilter);
+
+            const body = document.getElementById('report-printable-body');
+            body.innerHTML = `
+                <!-- Encabezado Formal -->
+                <div class="border-b-2 border-slate-900 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-xl font-black text-slate-900 tracking-tight">RACOTEL WIFI CHAPARE</h2>
+                        <p class="text-xs text-slate-600 italic">“Conectando cada rincón del Trópico con velocidad y estabilidad”</p>
+                    </div>
+                    <div class="text-left sm:text-right text-xs">
+                        <div class="font-bold text-slate-900">INFORME OPERATIVO Y FINANCIERO</div>
+                        <div class="text-slate-600">Periodo: <strong>${escapeHtml(periodTitle)}</strong></div>
+                        <div class="text-slate-600">Zonas: <strong>${escapeHtml(zoneTitle)}</strong></div>
+                    </div>
+                </div>
+
+                <!-- Resumen Ejecutivo -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                    <div class="p-3 rounded-xl border border-slate-300 bg-slate-50">
+                        <span class="text-slate-500 block">Total Ingresos</span>
+                        <strong class="text-base text-emerald-700">${formatBs(totalIn)}</strong>
+                    </div>
+                    <div class="p-3 rounded-xl border border-slate-300 bg-slate-50">
+                        <span class="text-slate-500 block">Total Egresos</span>
+                        <strong class="text-base text-orange-700">${formatBs(totalOut)}</strong>
+                    </div>
+                    <div class="p-3 rounded-xl border border-slate-300 bg-slate-50">
+                        <span class="text-slate-500 block">Saldo Neto Caja</span>
+                        <strong class="text-base text-blue-800">${formatBs(netSaldo)}</strong>
+                    </div>
+                    <div class="p-3 rounded-xl border border-slate-300 bg-indigo-50">
+                        <span class="text-indigo-700 block">Pago Admin (${totalActive} act.)</span>
+                        <strong class="text-base text-indigo-900">${formatBs(salary)}</strong>
+                    </div>
+                </div>
+
+                <!-- 1. Detalle de Ingresos y Egresos -->
+                <div>
+                    <h4 class="text-xs font-extrabold uppercase bg-slate-900 text-white px-3 py-1.5 rounded-t-lg">1. Movimiento Financiero (Ingresos y Egresos)</h4>
+                    <table class="w-full text-[11px] border border-slate-300 border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 border-b border-slate-300 text-left">
+                                <th class="p-2 border-r border-slate-300">Fecha</th>
+                                <th class="p-2 border-r border-slate-300">Tipo</th>
+                                <th class="p-2 border-r border-slate-300">Zona</th>
+                                <th class="p-2 border-r border-slate-300">Descripción</th>
+                                <th class="p-2 border-r border-slate-300">Responsable</th>
+                                <th class="p-2 text-right">Monto (Bs.)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${txs.map(t => `
+                                <tr class="border-b border-slate-200">
+                                    <td class="p-2 border-r border-slate-200">${escapeHtml(t.date)}</td>
+                                    <td class="p-2 border-r border-slate-200 font-bold uppercase ${t.type === 'ingreso' ? 'text-emerald-700' : 'text-orange-700'}">${t.type}</td>
+                                    <td class="p-2 border-r border-slate-200">${escapeHtml(t.zone)}</td>
+                                    <td class="p-2 border-r border-slate-200">${escapeHtml(t.desc)} (${escapeHtml(t.method)})</td>
+                                    <td class="p-2 border-r border-slate-200">${escapeHtml(t.respName)} [${escapeHtml(t.respArea)}]</td>
+                                    <td class="p-2 text-right font-bold">${formatBs(t.amount)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 2. Respaldo de Trabajos y Apoyo Externo -->
+                <div>
+                    <h4 class="text-xs font-extrabold uppercase bg-slate-900 text-white px-3 py-1.5 rounded-t-lg">2. Respaldo de Trabajos Realizados y Apoyo Local</h4>
+                    <table class="w-full text-[11px] border border-slate-300 border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 border-b border-slate-300 text-left">
+                                <th class="p-2 border-r border-slate-300">Fecha</th>
+                                <th class="p-2 border-r border-slate-300">Zona</th>
+                                <th class="p-2 border-r border-slate-300">Personal / Apoyo</th>
+                                <th class="p-2 border-r border-slate-300">Horario / Modalidad</th>
+                                <th class="p-2">Labor Ejecutada</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${shifts.map(s => `
+                                <tr class="border-b border-slate-200">
+                                    <td class="p-2 border-r border-slate-200">${escapeHtml(s.date)}</td>
+                                    <td class="p-2 border-r border-slate-200">${escapeHtml(s.zone)}</td>
+                                    <td class="p-2 border-r border-slate-200 font-bold">${escapeHtml(s.person)} (${escapeHtml(s.area)})</td>
+                                    <td class="p-2 border-r border-slate-200">${escapeHtml(s.timeIn)} - ${escapeHtml(s.timeOut)} (${s.hours} hrs)</td>
+                                    <td class="p-2">${escapeHtml(s.task)}</td>
+                                </tr>
+                            `).join('')}
+                            ${external.map(e => `
+                                <tr class="border-b border-slate-200 bg-amber-50/50">
+                                    <td class="p-2 border-r border-slate-200">${escapeHtml(e.date)}</td>
+                                    <td class="p-2 border-r border-slate-200">${escapeHtml(e.zone)}</td>
+                                    <td class="p-2 border-r border-slate-200 font-bold">${escapeHtml(e.person)} [Apoyo Pueblo]</td>
+                                    <td class="p-2 border-r border-slate-200 font-bold text-amber-800">Pago: ${formatBs(e.amount)}</td>
+                                    <td class="p-2">${escapeHtml(e.task)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 3. Conciliación de Activos y Observaciones OJO -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="border border-slate-300 rounded-lg p-3 text-xs space-y-1">
+                        <div class="font-extrabold uppercase text-slate-800 border-b border-slate-200 pb-1 mb-1">3. Liquidación Administrador (30 act. = 500 Bs)</div>
+                        <div class="flex justify-between"><span>QR Netos (${state.calc.qrRaw} + ${state.calc.qrPlus} − ${state.calc.qrMinus}):</span><strong>${qrNet}</strong></div>
+                        <div class="flex justify-between"><span>Efectivo + Central + Anual:</span><strong>${state.calc.cash} + ${state.calc.central} + ${state.calc.annual}</strong></div>
+                        <div class="flex justify-between border-t border-slate-200 pt-1"><span>Total Usuarios Activos:</span><strong>${totalActive} usuarios</strong></div>
+                        <div class="flex justify-between text-indigo-800 font-extrabold pt-1"><span>Total Honorarios:</span><span>${formatBs(salary)}</span></div>
+                    </div>
+
+                    <div class="border border-slate-300 rounded-lg p-3 text-xs">
+                        <div class="font-extrabold uppercase text-slate-800 border-b border-slate-200 pb-1 mb-1">4. Observaciones / Casos “OJO”</div>
+                        <ul class="space-y-1">
+                            ${state.ojo.map(o => `<li><strong>#${escapeHtml(o.code)}</strong> (${escapeHtml(detectZoneFromCode(o.code))}): ${escapeHtml(o.note)} <em>[${escapeHtml(o.status)}]</em></li>`).join('')}
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- 5. Historial Mensual de Usuarios Activos -->
+                <div>
+                    <h4 class="text-xs font-extrabold uppercase bg-slate-900 text-white px-3 py-1.5 rounded-t-lg">5. Historial de Usuarios Activos por Mes</h4>
+                    <table class="w-full text-[11px] border border-slate-300 border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 border-b border-slate-300 text-left">
+                                <th class="p-2 border-r border-slate-300">Mes</th>
+                                <th class="p-2 border-r border-slate-300">Zona</th>
+                                <th class="p-2 border-r border-slate-300 text-center">QR Netos</th>
+                                <th class="p-2 border-r border-slate-300 text-center">Ef. / Cent. / Anual</th>
+                                <th class="p-2 border-r border-slate-300 text-center">Total Activos</th>
+                                <th class="p-2 text-right">Honorarios (Bs.)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${state.activeHistory.map(h => `
+                                <tr class="border-b border-slate-200">
+                                    <td class="p-2 border-r border-slate-200 font-bold">${escapeHtml(formatMonthName(h.month))}</td>
+                                    <td class="p-2 border-r border-slate-200">${escapeHtml(h.zone === 'Consolidado' ? 'Consolidado' : getZoneLabelWithCodes(h.zone))}</td>
+                                    <td class="p-2 border-r border-slate-200 text-center">${h.qrNet}</td>
+                                    <td class="p-2 border-r border-slate-200 text-center">${h.cash} / ${h.central} / ${h.annual}</td>
+                                    <td class="p-2 border-r border-slate-200 text-center font-bold">${h.totalActive}</td>
+                                    <td class="p-2 text-right font-bold text-indigo-800">${formatBs(h.salary)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Firmas de Conformidad -->
+                <div class="grid grid-cols-2 gap-8 pt-10 text-center text-xs text-slate-700">
+                    <div class="border-t border-slate-400 pt-2">
+                        <strong>Administrador de Zona</strong><br>
+                        <span class="text-[11px] text-slate-500">Elaborado por: ${escapeHtml(state.currentUser ? state.currentUser.name : '')}</span>
+                    </div>
+                    <div class="border-t border-slate-400 pt-2">
+                        <strong>Administración Central / Gerencia</strong><br>
+                        <span class="text-[11px] text-slate-500">Visto Bueno y Conformidad</span>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('report-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeReportModal() {
+            document.getElementById('report-modal').classList.add('hidden');
+        }
+
+        function exportCompleteCSV() {
+            const { txs, shifts, external } = getFilteredData();
+            const { qrNet, totalActive, salary } = recalculateAdminSalary();
+
+            const lines = [];
+            lines.push('RACOTEL WIFI CHAPARE - INFORME CONSOLIDADO');
+            lines.push('');
+            lines.push('SECCION 1: INGRESOS Y EGRESOS');
+            lines.push('Fecha;Tipo;Zona;Descripcion;Metodo;Area Responsable;Nombre Responsable;Monto (Bs);Referencia QR');
+
+            txs.forEach(t => {
+                lines.push([
+                    t.date,
+                    t.type.toUpperCase(),
+                    t.zone,
+                    `"${t.desc.replace(/"/g, '""')}"`,
+                    t.method,
+                    t.respArea,
+                    `"${t.respName.replace(/"/g, '""')}"`,
+                    Number(t.amount).toFixed(2),
+                    t.qrRef || ''
+                ].join(';'));
+            });
+
+            lines.push('');
+            lines.push('SECCION 2: REGISTRO DE TRABAJOS Y TURNOS');
+            lines.push('Fecha;Zona;Area;Personal;Hora Ingreso;Hora Salida;Horas;Detalle Trabajo');
+            shifts.forEach(s => {
+                lines.push([
+                    s.date,
+                    s.zone,
+                    s.area,
+                    `"${s.person.replace(/"/g, '""')}"`,
+                    s.timeIn,
+                    s.timeOut,
+                    s.hours,
+                    `"${s.task.replace(/"/g, '""')}"`
+                ].join(';'));
+            });
+
+            lines.push('');
+            lines.push('SECCION 3: APOYO EXTERNO (PUEBLO)');
+            lines.push('Fecha;Zona;Persona;Monto (Bs);Labor Realizada');
+            external.forEach(e => {
+                lines.push([
+                    e.date,
+                    e.zone,
+                    `"${e.person.replace(/"/g, '""')}"`,
+                    Number(e.amount).toFixed(2),
+                    `"${e.task.replace(/"/g, '""')}"`
+                ].join(';'));
+            });
+
+            lines.push('');
+            lines.push('SECCION 4: LIQUIDACION ADMINISTRADOR POR CLIENTES ACTIVOS');
+            lines.push(`QR Netos;${qrNet}`);
+            lines.push(`Efectivo;${state.calc.cash}`);
+            lines.push(`Central;${state.calc.central}`);
+            lines.push(`Pago Anual;${state.calc.annual}`);
+            lines.push(`Total Usuarios Activos;${totalActive}`);
+            lines.push(`Sueldo Administrador (30 activos = 500 Bs);${salary.toFixed(2)}`);
+
+            lines.push('');
+            lines.push('SECCION 5: HISTORIAL DE USUARIOS ACTIVOS POR MES');
+            lines.push('Mes;Zona;QR Netos;Efectivo;Central;Anual;Total Activos;Honorarios (Bs)');
+            state.activeHistory.forEach(h => {
+                lines.push([
+                    formatMonthName(h.month),
+                    h.zone,
+                    h.qrNet,
+                    h.cash,
+                    h.central,
+                    h.annual,
+                    h.totalActive,
+                    Number(h.salary).toFixed(2)
+                ].join(';'));
+            });
+
+            const csvContent = '\uFEFF' + lines.join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Informe_Racotel_WiFi_Chapare_${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // =========================================================
+        // UTILIDADES
+        // =========================================================
+        function formatBs(val) {
+            const num = Number(val) || 0;
+            return 'Bs. ' + num.toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function formatMonthName(ym) {
+            const [year, month] = ym.split('-');
+            const names = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+            return `${names[parseInt(month, 10) - 1] || month} ${year}`;
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function showToast(msg, color = 'blue') {
+            const div = document.createElement('div');
+            div.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl text-white text-xs font-bold shadow-xl ${color === 'rose' ? 'bg-rose-600' : 'bg-blue-600'}`;
+            div.textContent = msg;
+            document.body.appendChild(div);
+            setTimeout(() => div.remove(), 3200);
+        }
+    </script>
+</body>
+</html>
